@@ -4,9 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ivr_frontend/core/widgets/module_hub_scaffold.dart';
 import 'package:ivr_frontend/features/customization/presentation/screens/admin_customization_screen.dart';
 import 'package:ivr_frontend/features/modules/document_templates/presentation/document_templates_settings_screen.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/settings_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/ai_settings_screen.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/widgets/branch_modules_pane.dart';
+import 'package:ivr_frontend/features/modules/admin/bloc/settings_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/ai_settings_screen.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/widgets/branch_modules_pane.dart';
 
 /// System settings.
 ///

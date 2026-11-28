@@ -17,8 +17,8 @@ import * as express from 'express';
 import { ReportsService, CreateSavedReportDto } from './reports.service';
 import { ServiceAnalyticsService } from './service-analytics.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -32,8 +32,8 @@ interface AuthenticatedRequest {
   };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('panchayat_admin', 'super_admin', 'municipal_commissioner', 'revenue_officer', 'revenue_inspector', 'municipal_engineer')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'core', permissions: ['reports.read'] })
 @Controller('api/admin/reports')
 export class ReportsController {
   constructor(
@@ -178,9 +178,10 @@ export class ReportsController {
 
   // ── Saved Reports Endpoints ──────────────────────────────────────────────
 
+  @Authorize({ module: 'core', permissions: ['reports.write'] })
   @Post('saved')
   createSavedReport(@Req() req: AuthenticatedRequest, @Body() dto: CreateSavedReportDto) {
-    const orgUnitId = req.user.org_unit_id ?? 1;
+    const orgUnitId = this.getPanchayatId(req);
     return this.service.createSavedReport(req.user.tenant_id, orgUnitId, {
       ...dto,
       created_by: req.user.id,
@@ -189,10 +190,11 @@ export class ReportsController {
 
   @Get('saved')
   listSavedReports(@Req() req: AuthenticatedRequest) {
-    const orgUnitId = req.user.org_unit_id ?? 1;
+    const orgUnitId = this.getPanchayatId(req);
     return this.service.getSavedReports(req.user.tenant_id, orgUnitId);
   }
 
+  @Authorize({ module: 'core', permissions: ['reports.generate'] })
   @Post('saved/:id/generate')
   generateSavedReport(@Req() req: AuthenticatedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.service.triggerReportGeneration(req.user.tenant_id, id);

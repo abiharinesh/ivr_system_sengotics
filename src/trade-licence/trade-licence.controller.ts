@@ -16,8 +16,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { UploadedImageFile } from '../common/upload.types';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { DocumentService } from '../core/document/document.service';
 import { TradeLicenceService } from './trade-licence.service';
 import {
@@ -55,16 +55,8 @@ const ALLOWED_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/tiff'
  * `BranchFeatureConfig` column of its own. Adding one is a schema change the
  * client should decide on, since it changes what a super admin can switch off.
  */
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(
-  'super_admin',
-  'panchayat_admin',
-  'municipal_commissioner',
-  'health_officer',
-  'revenue_officer',
-  'sanitary_inspector',
-  'licensing_clerk',
-)
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'trade_licence', permissions: ['trade_licences.read'] })
 @Controller('api/trade-licences')
 export class TradeLicenceController {
   constructor(
@@ -201,12 +193,7 @@ export class TradeLicenceController {
 
   /** POST /api/trade-licences/:id/approve */
   @Post(':id/approve')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-  )
+  @Authorize({ module: 'trade_licence', permissions: ['trade_licences.approve'] })
   approve(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -217,12 +204,7 @@ export class TradeLicenceController {
 
   /** POST /api/trade-licences/:id/reject */
   @Post(':id/reject')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-  )
+  @Authorize({ module: 'trade_licence', permissions: ['trade_licences.approve'] })
   reject(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -233,6 +215,7 @@ export class TradeLicenceController {
 
   /** POST /api/trade-licences/:id/renew — into the next licence year. */
   @Post(':id/renew')
+  @Authorize({ module: 'trade_licence', permissions: ['trade_licences.write'] })
   renew(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -243,12 +226,7 @@ export class TradeLicenceController {
 
   /** POST /api/trade-licences/:id/suspend */
   @Post(':id/suspend')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-  )
+  @Authorize({ module: 'trade_licence', permissions: ['trade_licences.approve'] })
   suspend(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -259,19 +237,14 @@ export class TradeLicenceController {
 
   /** POST /api/trade-licences/:id/restore */
   @Post(':id/restore')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-  )
+  @Authorize({ module: 'trade_licence', permissions: ['trade_licences.approve'] })
   restore(@Req() req: AuthReq, @Param('id', ParseIntPipe) id: number) {
     return this.service.restore(req.user.tenant_id, id, req.user.id);
   }
 
   /** POST /api/trade-licences/:id/cancel */
   @Post(':id/cancel')
-  @Roles('super_admin', 'panchayat_admin', 'municipal_commissioner')
+  @Authorize({ module: 'trade_licence', permissions: ['trade_licences.approve'] })
   cancel(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,

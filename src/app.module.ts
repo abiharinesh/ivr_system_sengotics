@@ -17,8 +17,7 @@ import {
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
-import { IvrModule } from './ivr/ivr.module';
-import { VoiceProcessingModule } from './voice-processing/voice-processing.module';
+import { VoiceBotModule } from './voice-bot/voice-bot.module';
 import { AuthModule } from './auth/auth.module';
 import { RbacModule } from './core/rbac/rbac.module';
 import { SuperAdminModule } from './super-admin/super-admin.module';
@@ -73,8 +72,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     ScheduleModule.forRoot(),
     PrismaModule,
     StorageModule,
-    IvrModule,
-    VoiceProcessingModule,
+    VoiceBotModule,
     AuthModule,
     WhatsAppModule,
     ElectricianOpsModule,

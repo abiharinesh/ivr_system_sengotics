@@ -374,7 +374,15 @@ const ROLES = [
     seed_user: true,
   },
 
-  // ── Cross-cutting branch administration ──
+  // ── Cross-cutting tenant & branch administration ──
+  {
+    name: 'tenant_admin', display_name: 'Tenant Administrator', display_name_ta: 'நிறுவன நிர்வாகி',
+    hierarchy_level: 1, can_approve: true, department: 'Administration', types: ALL,
+    screens: flat(S.base, S.citizen, S.ivr, S.revenue, S.regulatory, S.works, S.procurement, S.workforce, S.insights, ['settings', 'users', 'roles']),
+    perm_modules: MODULES.filter((m) => !['tenants', 'branches', 'admins', 'exotel'].includes(m)),
+    approve_modules: ['complaints', 'property_tax', 'trade_licences', 'building_permits', 'vital_events', 'certificates', 'tenders', 'contractors'],
+    seed_user: false,
+  },
   {
     name: 'panchayat_admin', display_name: 'Branch Administrator', display_name_ta: 'கிளை நிர்வாகி',
     hierarchy_level: 2, can_approve: true, department: 'Administration', types: ALL,

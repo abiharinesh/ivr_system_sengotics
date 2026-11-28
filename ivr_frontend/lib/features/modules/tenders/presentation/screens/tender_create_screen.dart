@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:ivr_frontend/core/widgets/nav_guard.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/super_admin_repository.dart';
+import 'package:ivr_frontend/features/modules/admin/data/super_admin_repository.dart';
 import 'package:ivr_frontend/features/modules/tenders/data/models/tender_models.dart';
 import 'package:ivr_frontend/features/modules/tenders/data/tender_repository.dart';
 

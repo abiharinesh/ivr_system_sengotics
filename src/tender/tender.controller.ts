@@ -14,8 +14,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { TenderService } from './tender.service';
 import type { TenderCreateBody, TenderLineItemBody } from './tender.service';
 import { ContractorDirectoryService } from './contractor-directory.service';
@@ -31,8 +31,8 @@ interface AuthenticatedRequest {
   };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('panchayat_admin', 'super_admin', 'municipal_commissioner', 'municipal_engineer', 'contractor')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'tender_mgmt', permissions: ['tenders.read'] })
 @Controller('api/admin')
 export class TenderController {
   constructor(

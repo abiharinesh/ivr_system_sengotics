@@ -6,7 +6,7 @@ import 'package:ivr_frontend/core/widgets/app_card.dart';
 import 'package:ivr_frontend/core/widgets/app_loading_state.dart';
 import 'package:ivr_frontend/core/widgets/list_screen_shell.dart';
 import 'package:ivr_frontend/features/modules/admin_management/data/admin_management_repository.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/super_admin_repository.dart';
+import 'package:ivr_frontend/features/modules/admin/data/super_admin_repository.dart';
 
 class AdminCreateScreen extends StatefulWidget {
   const AdminCreateScreen({super.key});

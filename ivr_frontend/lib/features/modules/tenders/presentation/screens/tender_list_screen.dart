@@ -9,7 +9,7 @@ import 'package:ivr_frontend/core/widgets/app_error_state.dart';
 import 'package:ivr_frontend/core/widgets/app_loading_state.dart';
 import 'package:ivr_frontend/core/widgets/app_status_badge.dart';
 import 'package:ivr_frontend/core/widgets/list_screen_shell.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/super_admin_repository.dart';
+import 'package:ivr_frontend/features/modules/admin/data/super_admin_repository.dart';
 import 'package:ivr_frontend/features/modules/tenders/data/models/tender_models.dart';
 import 'package:ivr_frontend/features/modules/tenders/data/tender_repository.dart';
 import 'package:ivr_frontend/features/modules/tenders/presentation/widgets/tender_filter_bar.dart';

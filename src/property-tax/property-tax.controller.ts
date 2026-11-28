@@ -10,12 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { PropertyTaxService } from './property-tax.service';
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin', 'revenue_officer', 'revenue_inspector')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'property_tax', permissions: ['property_tax.read'] })
 @Controller('property-tax')
 export class PropertyTaxController {
   constructor(private readonly propertyTaxService: PropertyTaxService) {}

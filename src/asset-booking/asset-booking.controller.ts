@@ -10,12 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { AssetBookingService } from './asset-booking.service';
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin', 'revenue_officer', 'revenue_inspector')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'asset_booking', permissions: ['asset_booking.read', 'assets.read'] })
 @Controller('asset-bookings')
 export class AssetBookingController {
   constructor(private readonly assetBookingService: AssetBookingService) {}

@@ -39,7 +39,7 @@ interface AuthReq {
  * permissions can be granted to yourself, so the check stays on role identity.
  */
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin')
+@Roles('super_admin', 'tenant_admin', 'panchayat_admin')
 @Controller('api/rbac')
 export class RbacController {
   constructor(
@@ -278,14 +278,19 @@ export class RbacController {
     body: {
       user_id: number;
       role_id: number;
-      org_unit_id: number;
+      org_unit_id?: number | null;
+      access_scope?: 'own_org_unit' | 'child_org_units' | 'all_org_units';
       is_primary?: boolean;
     },
   ) {
-    const { user_id, role_id, org_unit_id, is_primary } = body ?? ({} as any);
-    if (!user_id || !role_id || !org_unit_id) {
+    const { user_id, role_id, org_unit_id, access_scope, is_primary } =
+      body ?? ({} as any);
+    if (!user_id || !role_id) {
+      throw new BadRequestException('user_id and role_id are required');
+    }
+    if (org_unit_id == null && access_scope && access_scope !== 'all_org_units') {
       throw new BadRequestException(
-        'user_id, role_id and org_unit_id are all required',
+        'org_unit_id is required unless access_scope is all_org_units',
       );
     }
     return this.admin.assignRole(
@@ -293,8 +298,9 @@ export class RbacController {
       user_id,
       req.user.id,
       role_id,
-      org_unit_id,
+      org_unit_id ?? null,
       is_primary ?? false,
+      access_scope,
     );
   }
 

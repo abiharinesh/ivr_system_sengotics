@@ -15,8 +15,8 @@ import {
 } from '@nestjs/common';
 import { ContractorService, CreateContractorDto, CreateWorkOrderDto } from './contractor.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -31,8 +31,8 @@ interface AuthenticatedRequest {
   };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin', 'municipal_engineer', 'assistant_engineer', 'contractor')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'tender_mgmt', permissions: ['contractors.read'] })
 @Controller('api/contractors')
 export class ContractorController {
   constructor(private readonly service: ContractorService) {}
@@ -69,8 +69,8 @@ export class ContractorController {
   }
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'tender_mgmt', permissions: ['contractors.write', 'tenders.write'] })
 @Controller('api/work-orders')
 export class WorkOrderController {
   constructor(private readonly service: ContractorService) {}

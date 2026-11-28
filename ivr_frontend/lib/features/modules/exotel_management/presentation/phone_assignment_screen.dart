@@ -6,7 +6,7 @@ import 'package:ivr_frontend/core/widgets/app_loading_state.dart';
 import 'package:ivr_frontend/core/widgets/empty_state.dart';
 import 'package:ivr_frontend/core/widgets/list_screen_shell.dart';
 import 'package:ivr_frontend/features/modules/exotel_management/data/exotel_management_repository.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/super_admin_repository.dart';
+import 'package:ivr_frontend/features/modules/admin/data/super_admin_repository.dart';
 
 class PhoneAssignmentScreen extends StatefulWidget {
   const PhoneAssignmentScreen({super.key});

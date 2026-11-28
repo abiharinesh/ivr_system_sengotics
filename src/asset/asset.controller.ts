@@ -17,8 +17,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AssetService, CreateAssetDto } from './asset.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -33,8 +33,8 @@ interface AuthenticatedRequest {
   };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('panchayat_admin', 'super_admin', 'municipal_engineer', 'revenue_officer')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'core', permissions: ['assets.read'] })
 @Controller('api/assets')
 export class AssetController {
   constructor(private readonly service: AssetService) {}

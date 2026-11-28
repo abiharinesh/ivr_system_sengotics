@@ -9,8 +9,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { AuditService } from '../core/audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DashboardService } from './dashboard.service';
@@ -33,7 +33,8 @@ interface AuthReq {
  * with no dashboard has nowhere to land. What each role *sees* is decided by
  * its `role_dashboards` row, not by this guard.
  */
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'core' })
 @Controller('api/dashboard')
 export class DashboardController {
   constructor(
@@ -57,7 +58,7 @@ export class DashboardController {
    * GET /api/dashboard/widgets — the widget palette a layout is composed from.
    */
   @Get('widgets')
-  @Roles('super_admin', 'panchayat_admin')
+  @Authorize({ module: 'core', permissions: ['dashboard.configure'] })
   async widgets(@Req() req: AuthReq) {
     const widgets = await this.prisma.dashboardWidget.findMany({
       where: { tenant_id: req.user.tenant_id, is_active: true },
@@ -81,7 +82,7 @@ export class DashboardController {
 
   /** GET /api/dashboard/layouts — every role's configured layout. */
   @Get('layouts')
-  @Roles('super_admin', 'panchayat_admin')
+  @Authorize({ module: 'core', permissions: ['dashboard.configure'] })
   async layouts(@Req() req: AuthReq) {
     const [rows, roles, widgets] = await Promise.all([
       this.prisma.roleDashboard.findMany({
@@ -120,7 +121,7 @@ export class DashboardController {
 
   /** GET /api/dashboard/preview/:role — see a role's dashboard as they do. */
   @Get('preview/:role')
-  @Roles('super_admin', 'panchayat_admin')
+  @Authorize({ module: 'core', permissions: ['dashboard.configure'] })
   preview(@Req() req: AuthReq, @Param('role') role: string) {
     return this.service.forUser({
       tenantId: req.user.tenant_id,
@@ -139,7 +140,7 @@ export class DashboardController {
    * service reads the panels back in exactly this sequence.
    */
   @Put('layouts/:role')
-  @Roles('super_admin', 'panchayat_admin')
+  @Authorize({ module: 'core', permissions: ['dashboard.configure'] })
   async setLayout(
     @Req() req: AuthReq,
     @Param('role') role: string,

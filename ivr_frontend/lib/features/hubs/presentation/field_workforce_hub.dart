@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:ivr_frontend/core/widgets/module_hub_scaffold.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/panchayat_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/user_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/agent_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/electrician_management.dart'
+import 'package:ivr_frontend/features/modules/admin/bloc/panchayat_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/bloc/user_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/agent_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/electrician_management.dart'
     as sa;
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/plumber_management.dart'
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/plumber_management.dart'
     as sa;
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/electrician_management.dart'
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/electrician_management.dart'
     as pa;
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/plumber_management.dart'
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/plumber_management.dart'
     as pa;
 
 /// Field workforce — electricians, plumbers and survey agents in one place.

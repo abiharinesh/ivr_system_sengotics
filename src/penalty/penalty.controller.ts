@@ -10,12 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { PenaltyService } from './penalty.service';
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin', 'revenue_officer')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'penalty_mgmt', permissions: ['penalties.read'] })
 @Controller('penalties')
 export class PenaltyController {
   constructor(private readonly penaltyService: PenaltyService) {}

@@ -259,7 +259,11 @@ class UserModel extends Equatable {
   UserRoleAssignment? get activeRoleAssignment =>
       roleAssignments.isEmpty ? null : roleAssignments.first;
 
-  bool hasPermission(String code) => permissions.contains(code);
+  bool hasPermission(String code) =>
+      isPlatformAdmin || permissions.contains(code);
+
+  bool hasAnyPermission(Iterable<String> codes) =>
+      isPlatformAdmin || codes.any(permissions.contains);
 
   /// Whether a sidebar destination should be rendered for this user.
   ///
@@ -274,7 +278,7 @@ class UserModel extends Equatable {
   /// user out of their own menu. Once the server sends any screens at all, the
   /// list is authoritative.
   bool canSeeScreen(String key) {
-    if (screens.isEmpty) return true;
+    if (isPlatformAdmin) return true;
     return screens.contains(key);
   }
 

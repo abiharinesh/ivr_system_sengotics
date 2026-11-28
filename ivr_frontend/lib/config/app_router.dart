@@ -9,54 +9,47 @@ import 'package:ivr_frontend/features/customization/presentation/screens/admin_c
 import 'package:ivr_frontend/features/auth/bloc/auth_state.dart';
 import 'package:ivr_frontend/features/auth/presentation/change_password_screen.dart';
 import 'package:ivr_frontend/features/auth/presentation/login_screen.dart';
-import 'package:ivr_frontend/features/roles/citizen/presentation/screens/citizen_register_screen.dart';
-import 'package:ivr_frontend/features/roles/citizen/presentation/screens/citizen_dashboard_screen.dart';
-import 'package:ivr_frontend/features/roles/citizen/presentation/screens/public_pole_report_screen.dart';
-import 'package:ivr_frontend/features/roles/citizen/presentation/screens/complaint_tracking_screen.dart';
+import 'package:ivr_frontend/features/modules/citizen/presentation/screens/citizen_register_screen.dart';
+import 'package:ivr_frontend/features/modules/citizen/presentation/screens/citizen_dashboard_screen.dart';
+import 'package:ivr_frontend/features/modules/citizen/presentation/screens/public_pole_report_screen.dart';
+import 'package:ivr_frontend/features/modules/citizen/presentation/screens/complaint_tracking_screen.dart';
 
 
-import 'package:ivr_frontend/features/roles/super_admin/bloc/dashboard_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/panchayat_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/user_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/complaint_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/settings_bloc.dart';
-import 'package:ivr_frontend/features/roles/super_admin/bloc/tenant_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/bloc/panchayat_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/bloc/user_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/bloc/complaint_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/bloc/settings_bloc.dart';
+import 'package:ivr_frontend/features/modules/admin/bloc/tenant_bloc.dart';
 import 'package:ivr_frontend/features/dashboard/presentation/screens/role_dashboard_screen.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/super_admin_dashboard.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/panchayat_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/user_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/complaint_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/ai_settings_screen.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/panchayat_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/user_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/complaint_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/ai_settings_screen.dart';
 import 'package:ivr_frontend/features/modules/document_templates/presentation/document_templates_settings_screen.dart';
 import 'package:ivr_frontend/features/modules/insights/presentation/service_analytics_screen.dart';
 import 'package:ivr_frontend/features/modules/reports/presentation/report_generation_screen.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/super_admin_pole_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/agent_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/electrician_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/plumber_management.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/role_management_console.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/super_admin_pole_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/agent_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/electrician_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/plumber_management.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/role_management_console.dart';
 
-import 'package:ivr_frontend/features/roles/panchayat_admin/bloc/pa_dashboard_bloc.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/bloc/pole_bloc.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/bloc/pa_complaint_bloc.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/pa_dashboard.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/pole_management.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/pa_complaint_management.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/electrician_management.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/plumber_management.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/pa_complaint_detail.dart';
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/qr_customizer_screen.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/bloc/pole_bloc.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/bloc/pa_complaint_bloc.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/pole_management.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/pa_complaint_management.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/electrician_management.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/plumber_management.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/pa_complaint_detail.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/qr_customizer_screen.dart';
 
-import 'package:ivr_frontend/features/roles/agent/presentation/screens/agent_dashboard_screen.dart';
-import 'package:ivr_frontend/features/roles/agent/presentation/screens/agent_pole_list_screen.dart';
-import 'package:ivr_frontend/features/roles/agent/presentation/screens/agent_pole_detail_screen.dart';
-import 'package:ivr_frontend/features/roles/agent/presentation/screens/agent_add_pole_screen.dart';
-import 'package:ivr_frontend/features/roles/electrician/presentation/screens/electrician_dashboard_screen.dart';
-import 'package:ivr_frontend/features/roles/electrician/presentation/screens/electrician_jobs_screen.dart';
-import 'package:ivr_frontend/features/roles/electrician/presentation/screens/electrician_complaint_detail_screen.dart';
-import 'package:ivr_frontend/features/roles/plumber/presentation/screens/plumber_dashboard_screen.dart';
-import 'package:ivr_frontend/features/roles/plumber/presentation/screens/plumber_jobs_screen.dart';
-import 'package:ivr_frontend/features/roles/plumber/presentation/screens/plumber_complaint_detail_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/agent/presentation/screens/agent_pole_list_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/agent/presentation/screens/agent_pole_detail_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/agent/presentation/screens/agent_add_pole_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/electrician/presentation/screens/electrician_jobs_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/electrician/presentation/screens/electrician_complaint_detail_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/plumber/presentation/screens/plumber_jobs_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/plumber/presentation/screens/plumber_complaint_detail_screen.dart';
 
 import 'package:ivr_frontend/features/modules/tenders/presentation/screens/tender_list_screen.dart';
 import 'package:ivr_frontend/features/modules/tenders/presentation/screens/tender_create_screen.dart';
@@ -70,7 +63,7 @@ import 'package:ivr_frontend/features/modules/tenders/presentation/screens/contr
 import 'package:ivr_frontend/features/modules/water_supply/presentation/screens/pipeline_grid_screen.dart';
 import 'package:ivr_frontend/features/modules/water_supply/presentation/screens/tanks_borewells_screen.dart';
 import 'package:ivr_frontend/features/modules/water_supply/presentation/screens/water_flow_logs_screen.dart';
-import 'package:ivr_frontend/features/roles/agent/presentation/screens/agent_pipeline_tap_capture_screen.dart';
+import 'package:ivr_frontend/features/modules/field_ops/agent/presentation/screens/agent_pipeline_tap_capture_screen.dart';
 import 'package:ivr_frontend/features/modules/water_supply/presentation/screens/infrastructure_approval_screen.dart';
 
 import 'package:ivr_frontend/features/modules/reports/presentation/ad_campaign_screen.dart';
@@ -83,16 +76,16 @@ import 'package:ivr_frontend/features/modules/reports/presentation/market_fees_s
 import 'package:ivr_frontend/features/modules/contractor/presentation/contractor_list_screen.dart';
 import 'package:ivr_frontend/features/modules/inspection/presentation/inspection_list_screen.dart';
 import 'package:ivr_frontend/features/modules/search/presentation/universal_search_screen.dart';
-import 'package:ivr_frontend/features/roles/citizen_portal/presentation/citizen_portal_screen.dart';
+import 'package:ivr_frontend/features/modules/citizen_portal/presentation/citizen_portal_screen.dart';
 import 'package:ivr_frontend/features/modules/municipality/presentation/municipality_screen.dart';
 
 // Screen Plan Modules
-import 'package:ivr_frontend/features/roles/panchayat_admin/presentation/screens/panchayat_admin_profile_screen.dart';
+import 'package:ivr_frontend/features/modules/branch_ops/presentation/screens/panchayat_admin_profile_screen.dart';
 import 'package:ivr_frontend/features/auth/presentation/context_selector_screen.dart';
 import 'package:ivr_frontend/features/auth/presentation/employee_service_book_screen.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/tenant_management_screen.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/employee_directory_screen.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/screens/designation_transfer_timeline_screen.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/tenant_management_screen.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/employee_directory_screen.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/screens/designation_transfer_timeline_screen.dart';
 import 'package:ivr_frontend/features/modules/dms/presentation/dms_explorer_screen.dart';
 import 'package:ivr_frontend/features/modules/audit/presentation/audit_log_inspector_screen.dart';
 import 'package:ivr_frontend/features/modules/solid_waste/presentation/screens/solid_waste_screen.dart';
@@ -136,7 +129,7 @@ String _homeForUser(UserModel user) =>
 bool _canReachRoute(UserModel user, String location) {
   const personalRoutes = {'/profile', '/profile/employee', '/change-password'};
   if (personalRoutes.contains(location)) return true;
-  if (user.nav.isEmpty) return true;
+  if (user.nav.isEmpty) return false;
   return RoleNavigationConfig.routesFrom(user.nav).any(
     (route) => location == route || location.startsWith('$route/'),
   );
@@ -270,7 +263,7 @@ GoRouter createRouter(AuthBloc authBloc) {
         routes: [
           GoRoute(
             path: '/agent',
-            builder: (context, state) => const AgentDashboardScreen(),
+            redirect: (_, __) => '/dashboard',
           ),
           GoRoute(
             path: '/agent/poles',
@@ -293,7 +286,7 @@ GoRouter createRouter(AuthBloc authBloc) {
           ),
           GoRoute(
             path: '/electrician',
-            builder: (context, state) => const ElectricianDashboardScreen(),
+            redirect: (_, __) => '/dashboard',
           ),
           GoRoute(
             path: '/electrician/jobs',
@@ -310,7 +303,7 @@ GoRouter createRouter(AuthBloc authBloc) {
           ),
           GoRoute(
             path: '/plumber',
-            builder: (context, state) => const PlumberDashboardScreen(),
+            redirect: (_, __) => '/dashboard',
           ),
           GoRoute(
             path: '/plumber/jobs',
@@ -344,17 +337,11 @@ GoRouter createRouter(AuthBloc authBloc) {
           ),
           GoRoute(
             path: '/dashboard/platform',
-            builder: (context, state) => BlocProvider(
-              create: (_) => SADashBloc()..add(LoadSADashboard()),
-              child: const SuperAdminDashboard(),
-            ),
+            redirect: (_, __) => '/dashboard',
           ),
           GoRoute(
             path: '/dashboard/branch',
-            builder: (context, state) => BlocProvider(
-              create: (_) => PADashBloc()..add(LoadPADashboard()),
-              child: const PADashboard(),
-            ),
+            redirect: (_, __) => '/dashboard',
           ),
           GoRoute(
             path: '/zone-management',

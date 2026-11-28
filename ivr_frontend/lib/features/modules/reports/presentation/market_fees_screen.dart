@@ -4,7 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:ivr_frontend/features/auth/bloc/auth_bloc.dart';
 import 'package:ivr_frontend/features/auth/bloc/auth_state.dart';
 import 'package:ivr_frontend/features/modules/reports/bloc/revenue_blocs.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/super_admin_repository.dart';
+import 'package:ivr_frontend/features/modules/admin/data/super_admin_repository.dart';
 import 'package:ivr_frontend/core/models/panchayat_model.dart';
 import 'package:ivr_frontend/core/widgets/revenue_skeleton_loader.dart';
 

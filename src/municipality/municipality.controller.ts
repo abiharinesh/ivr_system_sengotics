@@ -38,11 +38,11 @@ const VALID_FEATURES: MunicipalityFeature[] = [
   'encroachment_mgmt',
 ];
 
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin', 'health_officer', 'assistant_engineer', 'municipal_engineer')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'core', permissions: ['public_health.read', 'public_health.write'] })
 @Controller('api/municipality')
 export class MunicipalityController {
   constructor(private readonly service: MunicipalityService) {}

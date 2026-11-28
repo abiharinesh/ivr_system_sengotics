@@ -13,16 +13,16 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { WaterSupplyService } from './water-supply.service';
 
 interface AuthedRequest {
   user: { id: number; tenant_id: string; org_unit_id: number | null };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin', 'municipal_engineer', 'assistant_engineer', 'junior_engineer', 'plumber', 'agent')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'water_supply_mgmt', permissions: ['water_supply.read'] })
 @Controller('api/water-supply')
 export class WaterSupplyController {
   constructor(private readonly waterSupplyService: WaterSupplyService) {}

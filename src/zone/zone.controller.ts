@@ -13,12 +13,12 @@ import {
 } from '@nestjs/common';
 import { ZoneService } from './zone.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
 // ── Panchayat Admin Zone Endpoints ───────────────────────────────────────────
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('panchayat_admin')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'zone_management', permissions: ['zones.read', 'zone_management.read'] })
 @Controller('api/admin/zones')
 export class PanchayatAdminZoneController {
   constructor(private readonly zoneService: ZoneService) {}
@@ -56,8 +56,8 @@ export class PanchayatAdminZoneController {
 }
 
 // ── Super Admin Zone Endpoints ───────────────────────────────────────────────
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ platformOnly: true })
 @Controller('api/superadmin/zones')
 export class SuperAdminZoneController {
   constructor(private readonly zoneService: ZoneService) {}

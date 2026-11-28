@@ -16,8 +16,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { UploadedImageFile } from '../common/upload.types';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { FeatureGuard } from '../municipality/guards/feature.guard';
 import { RequiresFeature } from '../municipality/decorators/requires-feature.decorator';
 import { DocumentService } from '../core/document/document.service';
@@ -59,17 +59,9 @@ const ALLOWED_MIME = [
  * — registering an entry, rejecting it, correcting it under s.15 — are
  * narrowed on the individual routes.
  */
-@UseGuards(JwtAuthGuard, RolesGuard, FeatureGuard)
+@UseGuards(JwtAuthGuard, AuthorizationGuard, FeatureGuard)
 @RequiresFeature('birth_death_reg')
-@Roles(
-  'super_admin',
-  'panchayat_admin',
-  'municipal_commissioner',
-  'registrar',
-  'sub_registrar',
-  'health_officer',
-  'hospital_operator',
-)
+@Authorize({ module: 'birth_death_reg', permissions: ['vital_events.read'] })
 @Controller('api/vital-events')
 export class VitalEventsController {
   constructor(
@@ -149,7 +141,7 @@ export class VitalEventsController {
    * the integration framework rather than here.
    */
   @Post('hospital-feed')
-  @Roles('super_admin', 'panchayat_admin', 'registrar', 'hospital_operator')
+  @Authorize({ module: 'birth_death_reg', permissions: ['vital_events.write'] })
   hospitalFeed(@Req() req: AuthReq, @Body() dto: HospitalFeedDto) {
     return this.service.hospitalFeed(
       req.user.tenant_id,
@@ -178,20 +170,14 @@ export class VitalEventsController {
 
   /** POST /api/vital-events/:id/verify */
   @Post(':id/verify')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'registrar',
-    'sub_registrar',
-  )
+  @Authorize({ module: 'birth_death_reg', permissions: ['vital_events.approve'] })
   verify(@Req() req: AuthReq, @Param('id', ParseIntPipe) id: number) {
     return this.service.verifyEntry(req.user.tenant_id, id, req.user.id);
   }
 
   /** POST /api/vital-events/:id/register — allots the register serial number. */
   @Post(':id/register')
-  @Roles('super_admin', 'panchayat_admin', 'municipal_commissioner', 'registrar')
+  @Authorize({ module: 'birth_death_reg', permissions: ['vital_events.approve'] })
   register(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -202,7 +188,7 @@ export class VitalEventsController {
 
   /** POST /api/vital-events/:id/reject */
   @Post(':id/reject')
-  @Roles('super_admin', 'panchayat_admin', 'municipal_commissioner', 'registrar')
+  @Authorize({ module: 'birth_death_reg', permissions: ['vital_events.approve'] })
   reject(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -213,7 +199,7 @@ export class VitalEventsController {
 
   /** POST /api/vital-events/:id/correct — amendment under s.15. */
   @Post(':id/correct')
-  @Roles('super_admin', 'panchayat_admin', 'municipal_commissioner', 'registrar')
+  @Authorize({ module: 'birth_death_reg', permissions: ['vital_events.approve'] })
   correct(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -226,13 +212,7 @@ export class VitalEventsController {
 
   /** POST /api/vital-events/:id/certificates */
   @Post(':id/certificates')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'registrar',
-    'sub_registrar',
-  )
+  @Authorize({ module: 'birth_death_reg', permissions: ['vital_events.write', 'vital_events.approve'] })
   issueCertificate(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -248,7 +228,7 @@ export class VitalEventsController {
 
   /** PUT /api/vital-events/:id/certificates/:certificateId/cancel */
   @Put(':id/certificates/:certificateId/cancel')
-  @Roles('super_admin', 'panchayat_admin', 'municipal_commissioner', 'registrar')
+  @Authorize({ module: 'birth_death_reg', permissions: ['vital_events.approve'] })
   cancelCertificate(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,

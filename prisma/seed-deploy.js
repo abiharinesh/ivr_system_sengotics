@@ -97,33 +97,23 @@ async function main() {
   const state = await deploymentState();
   if (state.current) {
     await state.close();
-    try {
-      run('prisma/seed-mettupalayam-wards.js');
-    } catch (e) {
-      console.warn('Wards seed note:', e.message);
-    }
     console.log(`Deployment seed v${SEED_VERSION} already verified; skipping.`);
     return;
   }
   if (state.initialized) {
     await state.mark();
     await state.close();
-    try {
-      run('prisma/seed-mettupalayam-wards.js');
-    } catch (e) {
-      console.warn('Wards seed note:', e.message);
-    }
     await verify();
     console.log(`Existing database marked as deployment seed v${SEED_VERSION}; skipping rebuild.`);
     return;
   }
   await state.close();
   run('prisma/seed-rbac.js');
-  // A brand-new database needs its foundation org units and domain records.
-  // On every later deployment the version marker above avoids this expensive
-  // path. `SEED_DEMO_DATA=true` is retained for operators who explicitly want
-  // to rebuild the sample corpus after clearing a database.
-  run('prisma/seed-demo.js');
+  if (process.env.SEED_DEMO_DATA === 'true') {
+    run('prisma/seed-demo.js');
+  } else {
+    console.log('Skipping demo dataset (set SEED_DEMO_DATA=true to load sample data).');
+  }
   await verify();
   const completed = await deploymentState();
   await completed.mark();

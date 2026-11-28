@@ -133,7 +133,7 @@ class RoleNavigationConfig {
   /// from `role_dashboards` and meant those nine never saw the dashboard the
   /// administrator had arranged for them.
   static String homeRouteFrom(List<NavScreen> screens) =>
-      screens.isEmpty ? '/dashboard' : screens.first.route;
+      screens.isEmpty ? '/profile' : screens.first.route;
 
   /// Every route the sidebar can reach, for deciding which item is active.
   static List<String> routesFrom(List<NavScreen> screens) =>

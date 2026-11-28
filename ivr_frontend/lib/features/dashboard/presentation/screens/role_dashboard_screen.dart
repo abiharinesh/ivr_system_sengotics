@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:ivr_frontend/config/app_theme.dart';
 import 'package:ivr_frontend/core/models/user_model.dart';
+import 'package:ivr_frontend/core/navigation/screen_icons.dart';
 import 'package:ivr_frontend/features/dashboard/data/dashboard_models.dart';
 import 'package:ivr_frontend/features/dashboard/data/dashboard_repository.dart';
 import 'package:ivr_frontend/features/dashboard/presentation/widgets/dashboard_widget_card.dart';
@@ -86,31 +87,109 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_error != null && _data.isEmpty) return _errorState();
-    if (_data.isEmpty) return _emptyState();
+
+    final moduleNav = (widget.user?.nav ?? const [])
+        .where((s) => s.route != '/dashboard')
+        .toList();
+    if (_data.isEmpty && moduleNav.isEmpty) return _emptyState();
 
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: _greeting()),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-          sliver: SliverLayoutBuilder(
-            builder: (context, constraints) {
-              // Four columns on a desktop console, fewer as it narrows. Panels
-              // declare a span, so a map keeps its width instead of being
-              // squeezed next to a counter.
-              final width = constraints.crossAxisExtent;
-              final columns = width < 620
-                  ? 1
-                  : width < 1000
-                      ? 2
-                      : width < 1400
-                          ? 3
-                          : 4;
-              return SliverToBoxAdapter(
-                child: _grid(columns, width),
-              );
-            },
+        if (!_data.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            sliver: SliverLayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.crossAxisExtent;
+                final columns = width < 620
+                    ? 1
+                    : width < 1000
+                        ? 2
+                        : width < 1400
+                            ? 3
+                            : 4;
+                return SliverToBoxAdapter(
+                  child: _grid(columns, width),
+                );
+              },
+            ),
           ),
+        if (moduleNav.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            sliver: SliverToBoxAdapter(child: _modulesGrid(moduleNav)),
+          ),
+      ],
+    );
+  }
+
+  Widget _modulesGrid(List<dynamic> screens) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Your Modules',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final s in screens)
+              InkWell(
+                onTap: () => context.go(s.route),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 210,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.bgCard,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppTheme.textMuted.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(screenIcon(s.icon), size: 20, color: AppTheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.labelEn,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              s.groupKey,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: AppTheme.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );

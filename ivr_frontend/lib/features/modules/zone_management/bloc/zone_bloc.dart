@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:ivr_frontend/core/models/panchayat_model.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/super_admin_repository.dart';
+import 'package:ivr_frontend/features/modules/admin/data/super_admin_repository.dart';
 import 'package:ivr_frontend/features/modules/zone_management/data/models/zone_model.dart';
 import 'package:ivr_frontend/features/modules/zone_management/data/zone_repository.dart';
 

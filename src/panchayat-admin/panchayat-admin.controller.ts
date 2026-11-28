@@ -20,8 +20,8 @@ import { PanchayatAdminService } from './panchayat-admin.service';
 import { ElectricianOpsService } from '../field-ops/field-ops.service';
 import { PlumberOpsService } from '../plumber/plumber-ops.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -36,8 +36,8 @@ interface AuthenticatedRequest {
   };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('panchayat_admin', 'municipal_commissioner', 'municipal_engineer', 'assistant_engineer', 'junior_engineer', 'i3c_staff', 'health_officer')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'core' })
 @Controller('api/admin')
 export class PanchayatAdminController {
   constructor(
@@ -108,27 +108,28 @@ export class PanchayatAdminController {
   }
 
   // ── Stats ──────────────────────────────────────────────────────────────
+  @Authorize({ module: 'core', permissions: ['dashboard.read'] })
   @Get('dashboard/insights')
   async getDashboardInsights(@Req() req: AuthenticatedRequest) {
-    const pid = this.getPanchayatId(req);
     return this.service.getDashboardInsights(
-      pid,
+      req.user.org_unit_id,
       req.user.tenant_id,
       req.user.access_scope,
     );
   }
 
+  @Authorize({ module: 'core', permissions: ['dashboard.read'] })
   @Get('stats')
   async getStats(@Req() req: AuthenticatedRequest) {
-    const pid = this.getPanchayatId(req);
     return this.service.getStats(
-      pid,
+      req.user.org_unit_id,
       req.user.tenant_id,
       req.user.access_scope,
     );
   }
 
   // ── Pole Management ─────────────────────────────────────────────────────
+  @Authorize({ module: 'street_light_mgmt', permissions: ['street_lights.write'] })
   @Post('poles')
   async createPole(
     @Req() req: AuthenticatedRequest,
@@ -145,16 +146,17 @@ export class PanchayatAdminController {
     return this.service.createPole(pid, body);
   }
 
+  @Authorize({ module: 'street_light_mgmt', permissions: ['street_lights.read'] })
   @Get('poles')
   async listPoles(@Req() req: AuthenticatedRequest) {
-    const pid = this.getPanchayatId(req);
     return this.service.listPoles(
-      pid,
+      req.user.org_unit_id,
       req.user.tenant_id,
       req.user.access_scope,
     );
   }
 
+  @Authorize({ module: 'street_light_mgmt', permissions: ['street_lights.write'] })
   @Put('poles/:id')
   async updatePole(
     @Req() req: AuthenticatedRequest,
@@ -172,6 +174,7 @@ export class PanchayatAdminController {
     return this.service.updatePole(pid, id, body);
   }
 
+  @Authorize({ module: 'street_light_mgmt', permissions: ['street_lights.delete'] })
   @Delete('poles/:id')
   async deletePole(
     @Req() req: AuthenticatedRequest,
@@ -182,20 +185,21 @@ export class PanchayatAdminController {
   }
 
   // ── Complaint Management ────────────────────────────────────────────────
+  @Authorize({ module: 'complaint_mgmt', permissions: ['complaints.read'] })
   @Get('complaints')
   async listComplaints(
     @Req() req: AuthenticatedRequest,
     @Query('status') status?: string,
   ) {
-    const pid = this.getPanchayatId(req);
     return this.service.listComplaints(
-      pid,
+      req.user.org_unit_id,
       req.user.tenant_id,
       req.user.access_scope,
       status,
     );
   }
 
+  @Authorize({ module: 'complaint_mgmt', permissions: ['complaints.write'] })
   @Post('complaints')
   async createComplaint(
     @Req() req: AuthenticatedRequest,
@@ -213,6 +217,7 @@ export class PanchayatAdminController {
     return this.service.createComplaint(pid, body);
   }
 
+  @Authorize({ module: 'complaint_mgmt', permissions: ['complaints.write', 'complaints.resolve'] })
   @Patch('complaints/:id/status')
   async updateComplaintStatus(
     @Req() req: AuthenticatedRequest,
@@ -228,6 +233,7 @@ export class PanchayatAdminController {
   }
 
   /** Assign a pole to a manual_review complaint + auto-learn the caller's landmark. */
+  @Authorize({ module: 'complaint_mgmt', permissions: ['complaints.resolve', 'complaints.write'] })
   @Patch('complaints/:id/resolve')
   async resolveComplaint(
     @Req() req: AuthenticatedRequest,
@@ -243,6 +249,7 @@ export class PanchayatAdminController {
   }
 
   /** Assign complaint to an electrician (same panchayat). */
+  @Authorize({ module: 'complaint_mgmt', permissions: ['complaints.assign'] })
   @Patch('complaints/:id/assign-electrician')
   async assignElectrician(
     @Req() req: AuthenticatedRequest,
@@ -258,12 +265,14 @@ export class PanchayatAdminController {
   }
 
   // ── Field electricians & exports ─────────────────────────────────────
+  @Authorize({ module: 'core', permissions: ['employees.read'] })
   @Get('electricians')
   async listElectricians(@Req() req: AuthenticatedRequest) {
     const pid = this.getPanchayatId(req);
     return this.electricianOps.listElectricians(pid);
   }
 
+  @Authorize({ module: 'core', permissions: ['employees.write', 'users.write'] })
   @Post('electricians')
   async createElectrician(
     @Req() req: AuthenticatedRequest,
@@ -276,6 +285,7 @@ export class PanchayatAdminController {
     );
   }
 
+  @Authorize({ module: 'core', permissions: ['employees.read'] })
   @Get('electricians/:id/stats')
   async electricianStats(
     @Req() req: AuthenticatedRequest,
@@ -295,6 +305,7 @@ export class PanchayatAdminController {
     );
   }
 
+  @Authorize({ module: 'complaint_mgmt', permissions: ['complaints.export', 'reports.export'] })
   @Post('exports/electrician-resolved')
   async startElectricianExport(
     @Req() req: AuthenticatedRequest,
@@ -350,12 +361,14 @@ export class PanchayatAdminController {
   }
 
   // ── Field plumbers ─────────────────────────────────────────────────────
+  @Authorize({ module: 'core', permissions: ['employees.read'] })
   @Get('plumbers')
   async listPlumbers(@Req() req: AuthenticatedRequest) {
     const pid = this.getPanchayatId(req);
     return this.plumberOps.listPlumbers(pid);
   }
 
+  @Authorize({ module: 'core', permissions: ['employees.write', 'users.write'] })
   @Post('plumbers')
   async createPlumber(
     @Req() req: AuthenticatedRequest,
@@ -368,6 +381,7 @@ export class PanchayatAdminController {
     );
   }
 
+  @Authorize({ module: 'core', permissions: ['employees.read'] })
   @Get('plumbers/:id/stats')
   async plumberStats(
     @Req() req: AuthenticatedRequest,
@@ -388,6 +402,7 @@ export class PanchayatAdminController {
   }
 
   /** Assign complaint to a plumber (same panchayat). */
+  @Authorize({ module: 'complaint_mgmt', permissions: ['complaints.assign'] })
   @Patch('complaints/:id/assign-plumber')
   async assignPlumber(
     @Req() req: AuthenticatedRequest,

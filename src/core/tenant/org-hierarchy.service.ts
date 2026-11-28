@@ -46,11 +46,12 @@ export class OrgHierarchyService {
    */
   async canAccessOrgUnit(
     tenantId: string,
-    userBranchId: number,
+    userBranchId: number | null,
     accessScope: string,
     targetBranchId: number,
   ): Promise<boolean> {
     if (accessScope === 'all_org_units') return true;
+    if (userBranchId == null) return false;
     if (accessScope === 'own_org_unit') return userBranchId === targetBranchId;
 
     if (accessScope === 'child_org_units') {

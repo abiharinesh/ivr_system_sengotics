@@ -32,9 +32,21 @@ export class PanchayatAdminService extends OrgScopedService {
 
   private async getBranchIdsScope(
     tenantId: string,
-    orgUnitId: number,
+    orgUnitId: number | null,
     accessScope: string,
   ): Promise<number[]> {
+    if (accessScope === 'all_org_units') {
+      const units = await this.prisma.orgUnit.findMany({
+        where: { tenant_id: tenantId, is_deleted: false },
+        select: { id: true },
+      });
+      return units.map((u) => u.id);
+    }
+    if (orgUnitId == null) {
+      throw new ForbiddenException(
+        'Your account has no assigned branch. Contact your administrator.',
+      );
+    }
     if (accessScope === 'child_org_units') {
       return this.hierarchy.getDescendantBranchIds(tenantId, orgUnitId);
     }
@@ -270,7 +282,7 @@ export class PanchayatAdminService extends OrgScopedService {
     return pole;
   }
 
-  async listPoles(orgUnitId: number, tenantId = 'default', accessScope = 'own_org_unit') {
+  async listPoles(orgUnitId: number | null, tenantId: string, accessScope = 'own_org_unit') {
     const orgUnitIds = await this.getBranchIdsScope(tenantId, orgUnitId, accessScope);
     return this.prisma.electricPole.findMany({
       where: { org_unit_id: { in: orgUnitIds } },
@@ -336,7 +348,7 @@ export class PanchayatAdminService extends OrgScopedService {
 
   // ── Complaint Management (scoped to their panchayat) ──────────────────
 
-  async listComplaints(orgUnitId: number, tenantId = 'default', accessScope = 'own_org_unit', status?: string) {
+  async listComplaints(orgUnitId: number | null, tenantId: string, accessScope = 'own_org_unit', status?: string) {
     const orgUnitIds = await this.getBranchIdsScope(tenantId, orgUnitId, accessScope);
     return this.prisma.complaint.findMany({
       where: { org_unit_id: { in: orgUnitIds }, ...(status && { status }) },
@@ -669,7 +681,7 @@ export class PanchayatAdminService extends OrgScopedService {
 
   // ── Stats (scoped to their panchayat) ─────────────────────────────────
 
-  async getDashboardInsights(orgUnitId: number, tenantId = 'default', accessScope = 'own_org_unit') {
+  async getDashboardInsights(orgUnitId: number | null, tenantId: string, accessScope = 'own_org_unit') {
     const now = new Date();
     const currentWeekStart = utcMondayWeekStart(now);
     const lastWeekStart = new Date(currentWeekStart);
@@ -774,7 +786,7 @@ export class PanchayatAdminService extends OrgScopedService {
     return { resolution_trend, by_category, recent_activity };
   }
 
-  async getStats(orgUnitId: number, tenantId = 'default', accessScope = 'own_org_unit') {
+  async getStats(orgUnitId: number | null, tenantId: string, accessScope = 'own_org_unit') {
     const orgUnitIds = await this.getBranchIdsScope(tenantId, orgUnitId, accessScope);
     const [total, pending, resolved, manual_review, poles] = await Promise.all([
       this.prisma.complaint.count({ where: { org_unit_id: { in: orgUnitIds } } }),

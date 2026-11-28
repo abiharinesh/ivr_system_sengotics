@@ -143,11 +143,13 @@ export class RbacAnalyticsService {
     for (const a of assignments) {
       if (!usersByRole.has(a.role_id)) usersByRole.set(a.role_id, new Set());
       usersByRole.get(a.role_id)!.add(a.user_id);
-      if (!rolesByOrg.has(a.org_unit_id)) rolesByOrg.set(a.org_unit_id, new Set());
-      rolesByOrg.get(a.org_unit_id)!.add(a.role_id);
-      if (!usersByOrg.has(a.org_unit_id)) usersByOrg.set(a.org_unit_id, new Set());
-      usersByOrg.get(a.org_unit_id)!.add(a.user_id);
-      assignmentsByOrg.set(a.org_unit_id, (assignmentsByOrg.get(a.org_unit_id) ?? 0) + 1);
+      if (a.org_unit_id != null) {
+        if (!rolesByOrg.has(a.org_unit_id)) rolesByOrg.set(a.org_unit_id, new Set());
+        rolesByOrg.get(a.org_unit_id)!.add(a.role_id);
+        if (!usersByOrg.has(a.org_unit_id)) usersByOrg.set(a.org_unit_id, new Set());
+        usersByOrg.get(a.org_unit_id)!.add(a.user_id);
+        assignmentsByOrg.set(a.org_unit_id, (assignmentsByOrg.get(a.org_unit_id) ?? 0) + 1);
+      }
     }
 
     // ── Coverage matrix: roles × sidebar groups ─────────────────────────────

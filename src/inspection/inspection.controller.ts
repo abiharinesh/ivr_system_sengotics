@@ -12,8 +12,8 @@ import {
 } from '@nestjs/common';
 import { InspectionService, CreateInspectionTemplateDto, CreateFieldInspectionDto } from './inspection.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -28,8 +28,8 @@ interface AuthenticatedRequest {
   };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin', 'municipal_engineer', 'assistant_engineer', 'junior_engineer', 'health_officer', 'revenue_inspector')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'core', permissions: ['inspections.read'] })
 @Controller('api/inspections')
 export class InspectionController {
   constructor(private readonly service: InspectionService) {}

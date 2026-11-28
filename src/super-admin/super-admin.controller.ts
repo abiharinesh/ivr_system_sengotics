@@ -20,8 +20,8 @@ import { SuperAdminService } from './super-admin.service';
 import { ElectricianOpsService } from '../field-ops/field-ops.service';
 import { PlumberOpsService } from '../plumber/plumber-ops.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { DocumentTemplateSettingsService } from '../tender/pdf/document-template-settings.service';
 import { validateTemplateId } from '../tender/tender-status';
 import { TenderService } from '../tender/tender.service';
@@ -32,7 +32,7 @@ import { TenderPdfService } from '../tender/pdf/pdf.service';
 import { FieldVerificationService } from '../tender/field-verification.service';
 import { TenderShareTokenService } from '../tender/pdf/share-token.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ExotelSyncService } from '../ivr/exotel-sync.service';
+import { ExotelSyncService } from '../voice-bot/exotel-sync.service';
 
 function slugify(value: string): string {
   return value
@@ -62,8 +62,8 @@ function resolveOrigin(req: any): string {
 const SHARE_TOKEN_DEFAULT_MINUTES = 15;
 const SHARE_TOKEN_MAX_MINUTES = 1440;
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ platformOnly: true })
 @Controller('api/superadmin')
 export class SuperAdminController {
   constructor(

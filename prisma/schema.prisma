@@ -1577,7 +1577,7 @@ model UserRole {
    */
   tenant_id String @default("default")
 
-  org_unit_id   Int // Which org unit this role applies to
+  org_unit_id   Int? // Which org unit this role applies to (null = tenant-wide)
   department_id Int? // Optional department scoping within the org unit
   access_scope  String    @default("own_org_unit") // own_org_unit, child_org_units, all_org_units
   is_primary    Boolean   @default(false) // the user's default/login context
@@ -1589,7 +1589,7 @@ model UserRole {
 
   user       User        @relation(fields: [user_id], references: [id])
   role       Role        @relation(fields: [role_id], references: [id])
-  org_unit   OrgUnit     @relation(fields: [org_unit_id], references: [id])
+  org_unit   OrgUnit?    @relation(fields: [org_unit_id], references: [id])
   department Department? @relation(fields: [department_id], references: [id])
 
   @@unique([user_id, role_id, org_unit_id, department_id])

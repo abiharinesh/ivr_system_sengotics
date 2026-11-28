@@ -10,12 +10,10 @@ import { NestFactory } from '@nestjs/core'
 import { ValidationPipe } from '@nestjs/common'
 import { ExpressAdapter } from '@nestjs/platform-express'
 import { AppModule } from '../src/app.module'
-import { VoiceProcessingService } from '../src/voice-processing/voice-processing.service'
 import { DbSetupService } from '../src/prisma/db-setup.service'
 import { DocumentStorageService } from '../src/storage/document-storage.service'
 import express from 'express'
 import { join } from 'path'
-import { waitUntil } from '@vercel/functions'
 
 const server = express()
 server.use('/docs', express.static(join(process.cwd(), 'docs')))
@@ -128,21 +126,7 @@ export default async (req: any, res: any) => {
     }
 
     try {
-        const app = await bootstrap()
-
-        const originalEnd = res.end.bind(res)
-        res.end = function (...args: any[]) {
-            waitUntil(
-                (async () => {
-                    try {
-                        const voiceService = app.get(VoiceProcessingService)
-                        await voiceService.processPendingPhase2Llm(5)
-                    } catch (_) {}
-                })()
-            )
-            return originalEnd(...args)
-        }
-
+        await bootstrap()
         server(req, res)
     } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error))

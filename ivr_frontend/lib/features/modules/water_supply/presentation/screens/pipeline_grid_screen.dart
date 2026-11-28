@@ -8,7 +8,7 @@ import 'package:ivr_frontend/config/app_theme.dart';
 import 'package:ivr_frontend/core/widgets/app_loading_state.dart';
 import 'package:ivr_frontend/core/env_maps_loader.dart';
 import 'package:ivr_frontend/features/modules/water_supply/data/water_repository.dart';
-import 'package:ivr_frontend/features/roles/plumber/data/plumber_repository.dart';
+import 'package:ivr_frontend/features/modules/field_ops/plumber/data/plumber_repository.dart';
 
 import 'package:ivr_frontend/core/storage/secure_storage.dart';
 

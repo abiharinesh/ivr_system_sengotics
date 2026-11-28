@@ -17,8 +17,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { BuildingPermitStatus } from '@prisma/client';
 import type { UploadedImageFile } from '../common/upload.types';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { FeatureGuard } from '../municipality/guards/feature.guard';
 import { RequiresFeature } from '../municipality/decorators/requires-feature.decorator';
 import { DocumentService } from '../core/document/document.service';
@@ -63,17 +63,9 @@ const ALLOWED_PLAN_MIME = [
  * run intake and scrutiny, engineers inspect, and the commissioner sanctions.
  * The approve/reject endpoints narrow that further.
  */
-@UseGuards(JwtAuthGuard, RolesGuard, FeatureGuard)
+@UseGuards(JwtAuthGuard, AuthorizationGuard, FeatureGuard)
 @RequiresFeature('building_permit')
-@Roles(
-  'super_admin',
-  'panchayat_admin',
-  'municipal_commissioner',
-  'town_planning_officer',
-  'municipal_engineer',
-  'assistant_engineer',
-  'junior_engineer',
-)
+@Authorize({ module: 'building_permit', permissions: ['building_permits.read'] })
 @Controller('api/building-permits')
 export class BuildingPermitController {
   constructor(
@@ -253,12 +245,7 @@ export class BuildingPermitController {
 
   /** POST /api/building-permits/:id/approve */
   @Post(':id/approve')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'town_planning_officer',
-  )
+  @Authorize({ module: 'building_permit', permissions: ['building_permits.approve'] })
   approve(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -269,12 +256,7 @@ export class BuildingPermitController {
 
   /** POST /api/building-permits/:id/reject */
   @Post(':id/reject')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'town_planning_officer',
-  )
+  @Authorize({ module: 'building_permit', permissions: ['building_permits.approve'] })
   reject(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,

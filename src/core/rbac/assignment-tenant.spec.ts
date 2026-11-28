@@ -127,7 +127,24 @@ describe('RbacAdminService.assignRole — tenant on the assignment', () => {
     expect(prisma.userRole.create).not.toHaveBeenCalled();
     expect(prisma.userRole.update).toHaveBeenCalledWith({
       where: { id: 55 },
-      data: { is_primary: true, granted_by: 1 },
+      data: { is_primary: true, access_scope: 'own_org_unit', granted_by: 1 },
+    });
+  });
+
+  it('supports tenant-wide assignment when orgUnitId is null', async () => {
+    await service.assignRole('tn_govt', 42, 1, 7, null, true);
+
+    expect(prisma.orgUnit.findFirst).not.toHaveBeenCalled();
+    expect(prisma.userRole.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        user_id: 42,
+        role_id: 7,
+        org_unit_id: null,
+        access_scope: 'all_org_units',
+        tenant_id: 'tn_govt',
+        is_primary: true,
+        granted_by: 1,
+      }),
     });
   });
 

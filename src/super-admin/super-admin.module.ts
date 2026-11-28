@@ -13,7 +13,7 @@ import { TenderModule } from '../tender/tender.module';
 import { PlumberModule } from '../plumber/plumber.module';
 import { PenaltyModule } from '../penalty/penalty.module';
 import { TenantModule } from '../core/tenant/tenant.module';
-import { IvrModule } from '../ivr/ivr.module';
+import { VoiceBotModule } from '../voice-bot/voice-bot.module';
 
 @Module({
   imports: [
@@ -25,7 +25,7 @@ import { IvrModule } from '../ivr/ivr.module';
     PlumberModule,
     PenaltyModule,
     TenantModule,
-    IvrModule,
+    VoiceBotModule,
   ],
   providers: [SuperAdminService, TenantProvisioningService, TenantAnalyticsService],
   controllers: [SuperAdminController, TenantController, TenantAnalyticsController],

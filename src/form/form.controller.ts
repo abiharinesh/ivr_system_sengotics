@@ -11,8 +11,8 @@ import {
 } from '@nestjs/common';
 import { FormService, CreateTemplateDto } from './form.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -27,8 +27,8 @@ interface AuthenticatedRequest {
   };
 }
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin', 'panchayat_admin')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ module: 'core', permissions: ['settings.manage', 'settings.write'] })
 @Controller('api/forms')
 export class FormController {
   constructor(private readonly service: FormService) {}

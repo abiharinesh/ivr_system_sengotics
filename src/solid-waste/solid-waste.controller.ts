@@ -12,8 +12,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { FeatureGuard } from '../municipality/guards/feature.guard';
 import { RequiresFeature } from '../municipality/decorators/requires-feature.decorator';
 import { SolidWasteService } from './solid-waste.service';
@@ -51,17 +51,9 @@ interface AuthReq {
  * reshape the plan; route and bin configuration is narrowed to supervisors on
  * the individual routes.
  */
-@UseGuards(JwtAuthGuard, RolesGuard, FeatureGuard)
+@UseGuards(JwtAuthGuard, AuthorizationGuard, FeatureGuard)
 @RequiresFeature('solid_waste_mgmt')
-@Roles(
-  'super_admin',
-  'panchayat_admin',
-  'municipal_commissioner',
-  'health_officer',
-  'sanitary_inspector',
-  'sanitary_supervisor',
-  'sanitary_worker',
-)
+@Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.read'] })
 @Controller('api/solid-waste')
 export class SolidWasteController {
   constructor(private readonly service: SolidWasteService) {}
@@ -120,13 +112,7 @@ export class SolidWasteController {
 
   /** POST /api/solid-waste/bins */
   @Post('bins')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-    'sanitary_inspector',
-  )
+  @Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.write'] })
   createBin(@Req() req: AuthReq, @Body() dto: CreateBinDto) {
     return this.service.createBin(
       req.user.tenant_id,
@@ -138,13 +124,7 @@ export class SolidWasteController {
 
   /** PUT /api/solid-waste/bins/:id */
   @Put('bins/:id')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-    'sanitary_inspector',
-  )
+  @Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.write'] })
   updateBin(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -185,13 +165,7 @@ export class SolidWasteController {
 
   /** POST /api/solid-waste/routes */
   @Post('routes')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-    'sanitary_inspector',
-  )
+  @Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.write'] })
   createRoute(@Req() req: AuthReq, @Body() dto: CreateRouteDto) {
     return this.service.createRoute(
       req.user.tenant_id,
@@ -203,13 +177,7 @@ export class SolidWasteController {
 
   /** PUT /api/solid-waste/routes/:id */
   @Put('routes/:id')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-    'sanitary_inspector',
-  )
+  @Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.write'] })
   updateRoute(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -220,13 +188,7 @@ export class SolidWasteController {
 
   /** PUT /api/solid-waste/routes/:id/stops — replace the stop list wholesale. */
   @Put('routes/:id/stops')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-    'sanitary_inspector',
-  )
+  @Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.write'] })
   replaceStops(
     @Req() req: AuthReq,
     @Param('id', ParseIntPipe) id: number,
@@ -313,14 +275,7 @@ export class SolidWasteController {
 
   /** POST /api/solid-waste/attendance */
   @Post('attendance')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-    'sanitary_inspector',
-    'sanitary_supervisor',
-  )
+  @Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.write'] })
   markAttendance(@Req() req: AuthReq, @Body() dto: MarkAttendanceDto) {
     return this.service.markAttendance(
       req.user.tenant_id,
@@ -332,14 +287,7 @@ export class SolidWasteController {
 
   /** POST /api/solid-waste/attendance/:id/check-out */
   @Post('attendance/:id/check-out')
-  @Roles(
-    'super_admin',
-    'panchayat_admin',
-    'municipal_commissioner',
-    'health_officer',
-    'sanitary_inspector',
-    'sanitary_supervisor',
-  )
+  @Authorize({ module: 'solid_waste_mgmt', permissions: ['solid_waste.write'] })
   checkOut(@Req() req: AuthReq, @Param('id', ParseIntPipe) id: number) {
     return this.service.checkOut(req.user.tenant_id, id, req.user.id);
   }

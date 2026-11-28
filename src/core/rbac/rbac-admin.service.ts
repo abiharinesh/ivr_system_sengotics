@@ -619,8 +619,9 @@ export class RbacAdminService {
     userId: number,
     actorId: number,
     roleId: number,
-    orgUnitId: number,
+    orgUnitId: number | null,
     isPrimary = false,
+    accessScope?: 'own_org_unit' | 'child_org_units' | 'all_org_units',
   ) {
     const [user, role, orgUnit] = await Promise.all([
       this.prisma.user.findFirst({
@@ -629,9 +630,11 @@ export class RbacAdminService {
       this.prisma.role.findFirst({
         where: { id: roleId, tenant_id: { in: [tenantId, '__system__'] } },
       }),
-      this.prisma.orgUnit.findFirst({
-        where: { id: orgUnitId, tenant_id: tenantId },
-      }),
+      orgUnitId != null
+        ? this.prisma.orgUnit.findFirst({
+            where: { id: orgUnitId, tenant_id: tenantId },
+          })
+        : Promise.resolve(null),
     ]);
 
     if (!user)
@@ -640,10 +643,18 @@ export class RbacAdminService {
       throw new NotFoundException(
         `Role #${roleId} not available to your tenant`,
       );
-    if (!orgUnit)
+    if (orgUnitId != null && !orgUnit)
       throw new ForbiddenException(
         `Branch #${orgUnitId} is not in your tenant`,
       );
+
+    const resolvedScope =
+      orgUnitId == null ? 'all_org_units' : (accessScope ?? 'own_org_unit');
+    if (orgUnitId == null && accessScope && accessScope !== 'all_org_units') {
+      throw new BadRequestException(
+        'Tenant-wide assignments without an org_unit_id must use access_scope = all_org_units',
+      );
+    }
 
     await this.assertTemplateEnabled(tenantId, role);
 
@@ -651,6 +662,7 @@ export class RbacAdminService {
     // of a different type — that is how a village panchayat ends up with a
     // Municipal Commissioner.
     if (
+      orgUnit &&
       role.applicable_branch_types.length > 0 &&
       !role.applicable_branch_types.includes(orgUnit.branch_type)
     ) {
@@ -685,16 +697,20 @@ export class RbacAdminService {
     const assignment = existing
       ? await this.prisma.userRole.update({
           where: { id: existing.id },
-          data: { is_primary: isPrimary, granted_by: actorId },
+          data: {
+            is_primary: isPrimary,
+            access_scope: resolvedScope,
+            granted_by: actorId,
+          },
         })
       : await this.prisma.userRole.create({
           data: {
             user_id: userId,
             role_id: roleId,
             org_unit_id: orgUnitId,
-            // The branch owns the tenant — already checked to be in this one
-            // above. A database trigger refuses the row if they disagree.
-            tenant_id: orgUnit.tenant_id,
+            access_scope: resolvedScope,
+            // The branch owns the tenant when present; otherwise the user's tenant.
+            tenant_id: orgUnit ? orgUnit.tenant_id : user.tenant_id,
             is_primary: isPrimary,
             granted_by: actorId,
           },
@@ -702,7 +718,7 @@ export class RbacAdminService {
 
     await this.audit.log({
       tenantId,
-      orgUnitId,
+      orgUnitId: orgUnitId ?? undefined,
       userId: actorId,
       module: MODULE,
       entityType: 'user_role',
@@ -712,6 +728,7 @@ export class RbacAdminService {
         target_user_id: userId,
         role: role.name,
         org_unit_id: orgUnitId,
+        access_scope: resolvedScope,
         is_primary: isPrimary,
       },
     });

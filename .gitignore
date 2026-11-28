@@ -68,3 +68,4 @@ _tmp_*.py
 
 # Provisioning secrets written by prisma/seed-rbac.js — never commit.
 prisma/.seeded-credentials.txt
+.vercel
