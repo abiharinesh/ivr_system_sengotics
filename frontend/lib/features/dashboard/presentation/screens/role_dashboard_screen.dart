@@ -195,7 +195,6 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                     color: AppTheme.bgCard,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppTheme.stroke),
-                    boxShadow: AppTheme.softShadow,
                   ),
                   child: Row(
                     children: [

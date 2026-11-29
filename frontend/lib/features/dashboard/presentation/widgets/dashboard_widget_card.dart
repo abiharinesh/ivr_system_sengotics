@@ -33,8 +33,6 @@ class DashboardWidgetCard extends StatefulWidget {
 }
 
 class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
-  bool _hovered = false;
-
   DashboardWidgetData get data => widget.data;
 
   Color get _roleAccent => widget.accentColor ?? AppTheme.primary;
@@ -65,53 +63,32 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
   Widget build(BuildContext context) {
     final tappable = data.route != null && widget.onOpen != null;
 
-    return MouseRegion(
-      cursor: tappable ? SystemMouseCursors.click : MouseCursor.defer,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.bgCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: data.tone == WidgetTone.bad
-                ? AppTheme.error.withValues(alpha: 0.28)
-                : _hovered
-                    ? AppTheme.primary.withValues(alpha: 0.30)
-                    : AppTheme.stroke,
-          ),
-          boxShadow: _hovered
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.bgCard,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: data.tone == WidgetTone.bad
+              ? AppTheme.error.withValues(alpha: 0.28)
+              : AppTheme.stroke,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: tappable ? () => widget.onOpen!(data.route!) : null,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _header(tappable),
-                  const SizedBox(height: 14),
-                  Flexible(child: _body()),
-                ],
-              ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          hoverColor: _roleAccent.withValues(alpha: 0.03),
+          onTap: tappable ? () => widget.onOpen!(data.route!) : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _header(tappable),
+                const SizedBox(height: 14),
+                Flexible(child: RepaintBoundary(child: _body())),
+              ],
             ),
           ),
         ),
@@ -185,14 +162,10 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
           ),
         ),
         if (tappable)
-          AnimatedOpacity(
-            duration: AppTheme.durationFast,
-            opacity: _hovered ? 1 : 0.4,
-            child: Icon(
-              Icons.arrow_outward_rounded,
-              size: 15,
-              color: _hovered ? _roleAccent : AppTheme.textMuted,
-            ),
+          Icon(
+            Icons.arrow_outward_rounded,
+            size: 15,
+            color: AppTheme.textMuted,
           ),
       ],
     );
