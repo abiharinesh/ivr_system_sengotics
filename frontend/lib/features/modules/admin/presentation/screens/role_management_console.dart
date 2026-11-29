@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:makkal_kural/config/app_theme.dart';
+import 'package:makkal_kural/core/widgets/app_loading_state.dart';
 import 'package:makkal_kural/features/auth/bloc/auth_bloc.dart';
 import 'package:makkal_kural/features/auth/bloc/auth_state.dart';
 import 'package:makkal_kural/features/modules/admin/bloc/panchayat_bloc.dart';
@@ -235,7 +236,10 @@ class _RoleManagementConsoleState extends State<RoleManagementConsole>
   /// take out the whole console.
   Widget _analyticsHost(Widget child) {
     if (_loading && _analytics.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: AppLoadingState(style: AppLoadingStyle.list),
+      );
     }
     if (_error != null && _analytics.isEmpty) {
       return Center(

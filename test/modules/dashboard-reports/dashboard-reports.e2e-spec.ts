@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DashboardController } from '../../../src/dashboard/dashboard.controller';
 import { DashboardService } from '../../../src/dashboard/dashboard.service';
 import { ReportsController } from '../../../src/reports/reports.controller';
@@ -21,6 +22,7 @@ describe('Module: Dashboard & Reports', () => {
         { provide: ServiceAnalyticsService, useValue: { overview: jest.fn(async () => ({})) } },
         { provide: PrismaService, useValue: { dashboardWidget: { findMany: jest.fn(async () => []) } } },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        { provide: EventEmitter2, useValue: new EventEmitter2() },
       ],
     });
   });
