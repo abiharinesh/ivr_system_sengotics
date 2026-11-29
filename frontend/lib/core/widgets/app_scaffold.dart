@@ -94,15 +94,17 @@ class _AppScaffoldState extends State<AppScaffold> {
           backgroundColor: AppTheme.bgDark,
           body: Row(
             children: [
-              _buildSidebar(context),
+              RepaintBoundary(child: _buildSidebar(context)),
               Expanded(
                 child: Column(
                   children: [
-                    _buildTopBar(context),
+                    RepaintBoundary(child: _buildTopBar(context)),
                     Expanded(
-                      child: KeyedSubtree(
-                        key: themeKey,
-                        child: widget.body,
+                      child: RepaintBoundary(
+                        child: KeyedSubtree(
+                          key: themeKey,
+                          child: widget.body,
+                        ),
                       ),
                     ),
                   ],
@@ -1162,8 +1164,7 @@ class _NavItem extends StatelessWidget {
             }
             context.go(route!);
           },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+          child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9.5),
             decoration: BoxDecoration(
               color: isActive ? accentColor : Colors.transparent,

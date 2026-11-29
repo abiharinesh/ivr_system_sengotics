@@ -267,13 +267,15 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       runSpacing: gap,
       children: [
         for (final w in _data.widgets)
-          SizedBox(
-            width: _spanWidth(w, columns, cellWidth, gap),
-            height: _heightFor(w),
-            child: DashboardWidgetCard(
-              data: w,
-              accentColor: roleAccent,
-              onOpen: (route) => context.go(route),
+          RepaintBoundary(
+            child: SizedBox(
+              width: _spanWidth(w, columns, cellWidth, gap),
+              height: _heightFor(w),
+              child: DashboardWidgetCard(
+                data: w,
+                accentColor: roleAccent,
+                onOpen: (route) => context.go(route),
+              ),
             ),
           ),
       ],

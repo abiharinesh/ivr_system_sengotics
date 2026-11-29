@@ -69,8 +69,7 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
       cursor: tappable ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: AppTheme.durationFast,
+      child: Container(
         decoration: BoxDecoration(
           color: AppTheme.bgCard,
           borderRadius: BorderRadius.circular(18),
@@ -84,12 +83,18 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
           boxShadow: _hovered
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.10),
-                    blurRadius: 26,
-                    offset: const Offset(0, 10),
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ]
-              : AppTheme.softShadow,
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
