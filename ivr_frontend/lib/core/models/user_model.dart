@@ -314,7 +314,12 @@ class UserModel extends Equatable {
   String get displayRoleName {
     switch (role) {
       case 'super_admin': return 'Super Administrator';
+      case 'tenant_admin': return 'District Collector';
+      case 'district_panchayat_officer': return 'District Panchayat Officer';
+      case 'block_development_officer': return 'Block Development Officer';
+      case 'executive_officer': return 'Executive Officer';
       case 'panchayat_admin': return 'Panchayat Admin';
+      case 'panchayat_secretary': return 'Panchayat Secretary';
       case 'municipal_commissioner': return 'Municipal Commissioner';
       case 'municipal_engineer': return 'Municipal Engineer';
       case 'revenue_officer': return 'Revenue Officer';

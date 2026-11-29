@@ -142,7 +142,13 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
               color: _accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(_iconFor(data.dataSource), size: 16, color: _accent),
+            child: Icon(
+            data.code == 'complaints_overdue'
+                ? Icons.warning_amber_rounded
+                : _iconFor(data.dataSource),
+            size: 16,
+            color: _accent,
+          ),
           ),
         ],
       );
@@ -508,8 +514,11 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
             ],
           ),
         const SizedBox(height: 12),
-        Expanded(
-          child: LineChart(
+        if (max <= 0)
+          _noData()
+        else
+          Expanded(
+            child: LineChart(
             LineChartData(
               minY: 0,
               maxY: safeMax * 1.25,
@@ -946,9 +955,11 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
 
   static IconData _iconFor(String source) => switch (source) {
         'complaints' => Icons.report_problem_rounded,
-        'property_tax' => Icons.currency_rupee_rounded,
-        'trade_licences' => Icons.storefront_rounded,
-        'building_permits' => Icons.home_work_rounded,
+        'sla' => Icons.verified_rounded,
+        'revenue' || 'property_tax' => Icons.currency_rupee_rounded,
+        'licences' || 'trade_licences' => Icons.storefront_rounded,
+        'permits' || 'building_permits' => Icons.home_work_rounded,
+        'certificates' => Icons.workspace_premium_rounded,
         'vital_events' => Icons.menu_book_rounded,
         'solid_waste' => Icons.delete_outline_rounded,
         'water_supply' => Icons.water_drop_rounded,
@@ -956,6 +967,8 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
         'tenders' => Icons.gavel_rounded,
         'contractors' => Icons.engineering_rounded,
         'inspections' => Icons.checklist_rtl_rounded,
+        'platform' => Icons.hub_rounded,
+        'audit' => Icons.history_rounded,
         'reports' => Icons.insights_rounded,
         _ => Icons.dashboard_rounded,
       };
