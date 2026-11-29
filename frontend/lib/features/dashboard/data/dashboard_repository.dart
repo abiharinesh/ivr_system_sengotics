@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
 import 'package:makkal_kural/core/api/api_client.dart';
 
 import 'dashboard_models.dart';
@@ -15,6 +18,40 @@ class DashboardRepository {
   Future<RoleDashboardData> mine({bool forceRefresh = false}) async {
     final data = await _api.get(_base, forceRefresh: forceRefresh);
     return RoleDashboardData.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  /// Streams real-time refresh signals from `/api/dashboard/stream` (SSE).
+  Stream<void> liveUpdates(CancelToken cancelToken) async* {
+    while (!cancelToken.isCancelled) {
+      try {
+        final resp = await _api.dio.get<ResponseBody>(
+          '$_base/stream',
+          options: Options(
+            responseType: ResponseType.stream,
+            receiveTimeout: Duration.zero,
+          ),
+          cancelToken: cancelToken,
+        );
+        final stream = resp.data?.stream;
+        if (stream != null) {
+          final lines = stream
+              .cast<List<int>>()
+              .transform(utf8.decoder)
+              .transform(const LineSplitter());
+          await for (final line in lines) {
+            if (cancelToken.isCancelled) break;
+            if (line.startsWith('data:') && !line.contains('"ping"')) {
+              yield null;
+            }
+          }
+        }
+      } catch (_) {
+        if (cancelToken.isCancelled) break;
+      }
+      if (!cancelToken.isCancelled) {
+        await Future<void>.delayed(const Duration(seconds: 3));
+      }
+    }
   }
 
   /// Another role's dashboard, rendered as they would see it. Lets an

@@ -3,11 +3,23 @@ import {
   Body,
   Controller,
   Get,
+  MessageEvent,
   Param,
   Put,
   Req,
+  Sse,
   UseGuards,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  Observable,
+  debounceTime,
+  filter,
+  fromEvent,
+  interval,
+  map,
+  merge,
+} from 'rxjs';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AuthorizationGuard } from '../auth/guards/authorization.guard';
 import { Authorize } from '../auth/decorators/authorize.decorator';
@@ -41,6 +53,7 @@ export class DashboardController {
     private readonly service: DashboardService,
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly events: EventEmitter2,
   ) {}
 
   /** GET /api/dashboard — the caller's own dashboard, computed. */
@@ -52,6 +65,31 @@ export class DashboardController {
       orgUnitId: req.user.org_unit_id,
       isSuperAdmin: req.user.is_super_admin ?? false,
     });
+  }
+
+  /**
+   * GET /api/dashboard/stream — Server-Sent Events stream that notifies
+   * open dashboards the instant any mutation occurs in their tenant.
+   */
+  @Sse('stream')
+  stream(@Req() req: AuthReq): Observable<MessageEvent> {
+    const tenantId = req.user.tenant_id;
+    const isSuper = req.user.is_super_admin ?? false;
+
+    const changes$ = fromEvent<{ tenantId: string | null; path: string }>(
+      this.events,
+      'dashboard.changed',
+    ).pipe(
+      filter((e) => isSuper || e.tenantId == null || e.tenantId === tenantId),
+      debounceTime(300),
+      map((e): MessageEvent => ({ data: { type: 'refresh', path: e.path } })),
+    );
+
+    const heartbeat$ = interval(25000).pipe(
+      map((): MessageEvent => ({ data: { type: 'ping' } })),
+    );
+
+    return merge(changes$, heartbeat$);
   }
 
   /**

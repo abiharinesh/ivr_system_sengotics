@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -39,31 +40,35 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   RoleDashboardData _data = RoleDashboardData.empty;
   bool _loading = true;
   String? _error;
-  Timer? _liveTimer;
+  CancelToken? _sseCancel;
+  StreamSubscription<void>? _sseSub;
 
   @override
   void initState() {
     super.initState();
     // Stale-while-revalidate: paint cached data immediately (0ms), then
-    // silently fetch live data from the server + poll every 30s.
+    // silently fetch live data from the server + subscribe to SSE stream.
     if (widget.previewRole == null) {
       final cached = ApiClient.instance.getCached('/api/dashboard');
       if (cached is Map) {
         _data = RoleDashboardData.fromJson(Map<String, dynamic>.from(cached));
         _loading = false;
       }
+      final cancel = CancelToken();
+      _sseCancel = cancel;
+      _sseSub = _repo.liveUpdates(cancel).listen((_) {
+        if (mounted && !_loading) {
+          _load(forceRefresh: true, silent: true);
+        }
+      });
     }
     _load(forceRefresh: true, silent: !_data.isEmpty);
-    _liveTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted && !_loading) {
-        _load(forceRefresh: true, silent: true);
-      }
-    });
   }
 
   @override
   void dispose() {
-    _liveTimer?.cancel();
+    _sseSub?.cancel();
+    _sseCancel?.cancel();
     super.dispose();
   }
 
