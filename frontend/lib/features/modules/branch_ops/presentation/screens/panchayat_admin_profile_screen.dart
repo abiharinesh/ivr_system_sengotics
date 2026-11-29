@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:makkal_kural/config/app_theme.dart';
 import 'package:makkal_kural/config/api_config.dart';
 import 'package:makkal_kural/core/api/api_client.dart';
@@ -16,10 +17,7 @@ class PanchayatAdminProfileScreen extends StatefulWidget {
   State<PanchayatAdminProfileScreen> createState() => _PanchayatAdminProfileScreenState();
 }
 
-class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
+class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScreen> {
   bool _isLoading = true;
   bool _isSaving = false;
   String? _error;
@@ -53,18 +51,11 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
   String _primaryColor = '';
   String _secondaryColor = '';
 
-  // Stats
-  int _wardsCount = 0;
-  int _totalAssets = 0;
-  int _resolvedGrievances = 0;
-  int _activeStaff = 0;
-
   final PanchayatAdminRepository _repo = PanchayatAdminRepository();
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
     _loadProfile();
   }
 
@@ -78,7 +69,6 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
       final map = res is Map<String, dynamic> ? res : <String, dynamic>{};
       final panchayat = map['org_unit'] as Map<String, dynamic>?;
       final employee = map['employee'] as Map<String, dynamic>?;
-      final stats = map['stats'] as Map<String, dynamic>?;
 
       final emailStr = (map['email'] ?? '').toString();
       final roleStr = (map['role'] ?? 'panchayat_admin').toString();
@@ -97,7 +87,7 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
         _branchCode = panchayat?['branch_code']?.toString() ??
             (roleStr == 'tenant_admin' ? 'CBE-DIST' : '');
         _district = panchayat?['district']?.toString() ??
-            (roleStr == 'tenant_admin' ? 'Coimbatore, Tamil Nadu' : '');
+            (roleStr == 'tenant_admin' ? 'Coimbatore' : '');
         _taluk = panchayat?['taluk']?.toString() ?? '';
         _address = panchayat?['address']?.toString() ?? '';
         _ivrNumber = panchayat?['ivr_number']?.toString() ?? '';
@@ -118,12 +108,6 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
         _empCode = employee?['employee_code']?.toString() ?? '';
         _cadre = employee?['cadre']?.toString() ?? '';
         _designation = employee?['designation']?.toString() ?? '';
-
-        // Stats
-        _wardsCount = stats?['wards'] as int? ?? 0;
-        _totalAssets = stats?['total_assets'] as int? ?? 0;
-        _resolvedGrievances = stats?['resolved_grievances'] as int? ?? 0;
-        _activeStaff = stats?['active_field_staff'] as int? ?? 0;
       });
 
       if (mounted && map['email'] != null) {
@@ -139,17 +123,6 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
         _isLoading = false;
       });
     }
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  /// Helper: returns "Not configured" styled widget when value is empty
-  String _displayValue(String value, [String fallback = 'Not configured']) {
-    return value.isNotEmpty ? value : fallback;
   }
 
   void _showEditProfileDialog() {
@@ -670,91 +643,144 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
                     ],
                   ),
                 ),
-                Row(
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
                   children: [
                     OutlinedButton.icon(
                       onPressed: _showEditProfileDialog,
-                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      icon: const Icon(Icons.edit_rounded, size: 17),
                       label: const Text('Edit Profile'),
                     ),
-                    const SizedBox(width: 12),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text(
-                                  'Downloading Official e-Service Credentials PDF...')),
-                        );
-                      },
-                      icon: const Icon(Icons.badge_rounded, size: 18),
-                      label: const Text('ID Credentials'),
+                    FilledButton.icon(
+                      onPressed: () => context.go('/change-password'),
+                      icon: const Icon(Icons.lock_reset_rounded, size: 17),
+                      label: const Text('Update Password'),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
-          // Quick Operational Statistics Banner
+          // Simple, useful 2-section layout (Account + Jurisdiction)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final twoCol = constraints.maxWidth >= 760;
+              final accountCard = _buildSimpleCard(
+                title: 'Officer Account & Contact',
+                icon: Icons.person_outline_rounded,
+                rows: [
+                  ('Officer Name', displayName, Icons.badge_outlined),
+                  ('Email Address', _email.isNotEmpty ? _email : '—', Icons.email_outlined),
+                  ('Role', roleTitle.replaceFirst('Active ', ''), Icons.verified_user_outlined),
+                  if (_phone.isNotEmpty) ('Phone', _phone, Icons.phone_outlined),
+                  if (_empCode.isNotEmpty) ('Employee Code', _empCode, Icons.qr_code_rounded),
+                  if (_cadre.isNotEmpty) ('Cadre', _cadre, Icons.military_tech_outlined),
+                  if (_designation.isNotEmpty) ('Designation', _designation, Icons.work_outline_rounded),
+                ],
+              );
+              final orgCard = _buildSimpleCard(
+                title: 'Jurisdiction & Office',
+                icon: Icons.account_balance_outlined,
+                rows: [
+                  ('Local Body / Scope', _panchayatName.isNotEmpty ? _panchayatName : '—', Icons.location_city_rounded),
+                  if (_branchCode.isNotEmpty) ('Branch Code', _branchCode, Icons.tag_rounded),
+                  if (_district.isNotEmpty) ('District & State', '$_district, Tamil Nadu', Icons.map_outlined),
+                  if (_taluk.isNotEmpty) ('Taluk / Block', _taluk, Icons.place_outlined),
+                  if (_ivrNumber.isNotEmpty) ('AI Voice Agent Line', _ivrNumber, Icons.call_rounded),
+                  if (_contactPhone.isNotEmpty) ('Office Phone', _contactPhone, Icons.support_agent_rounded),
+                ],
+              );
+
+              if (!twoCol) {
+                return Column(
+                  children: [
+                    accountCard,
+                    const SizedBox(height: 16),
+                    orgCard,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: accountCard),
+                  const SizedBox(width: 16),
+                  Expanded(child: orgCard),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSimpleCard({
+    required String title,
+    required IconData icon,
+    required List<(String, String, IconData)> rows,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.stroke),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
-              _buildKpiCard('Assigned Wards', '$_wardsCount Wards',
-                  Icons.map_rounded, Colors.blue),
-              const SizedBox(width: 16),
-              _buildKpiCard(
-                  'Total Infrastructure Assets',
-                  '$_totalAssets Assets',
-                  Icons.lightbulb_rounded,
-                  Colors.purple),
-              const SizedBox(width: 16),
-              _buildKpiCard(
-                  'Grievances Resolved',
-                  '$_resolvedGrievances Resolved',
-                  Icons.task_alt_rounded,
-                  Colors.green),
-              const SizedBox(width: 16),
-              _buildKpiCard('Active Field Staff', '$_activeStaff Staff',
-                  Icons.engineering_rounded, Colors.orange),
+              Icon(icon, size: 19, color: AppTheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 24),
-
-          // Navigation Tab Bar
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.stroke),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+          for (final (label, val, rowIcon) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Icon(rowIcon, size: 16, color: AppTheme.textMuted),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          val,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: TabBar(
-              controller: _tabController,
-              labelColor: AppTheme.primary,
-              unselectedLabelColor: AppTheme.textSecondary,
-              indicatorColor: AppTheme.primary,
-              tabs: const [
-                Tab(text: 'Branch & Panchayat Details'),
-                Tab(text: 'Branding & Software Config'),
-                Tab(text: 'Officer Credentials & Contact'),
-                Tab(text: 'RBAC Roles & Permissions'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Tab Contents View
-          SizedBox(
-            height: 520,
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildBranchDetailsTab(),
-                _buildBrandingTab(),
-                _buildOfficerCredentialsTab(),
-                _buildRbacPermissionsTab(),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -803,362 +829,6 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
           fontWeight: FontWeight.bold,
           color: AppTheme.primary,
         ),
-      ),
-    );
-  }
-
-  Widget _buildKpiCard(String title, String val, IconData icon, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.stroke),
-          boxShadow: AppTheme.softShadow,
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 26),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: TextStyle(
-                          fontSize: 12, color: AppTheme.textSecondary)),
-                  const SizedBox(height: 2),
-                  Text(val,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBranchDetailsTab() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ListView(
-          children: [
-            _buildDetailTile(Icons.account_balance_rounded,
-                'Panchayat Body Name', _displayValue(_panchayatName)),
-            const Divider(),
-            _buildDetailTile(Icons.qr_code_rounded,
-                'Administrative Branch Code', _displayValue(_branchCode)),
-            const Divider(),
-            _buildDetailTile(
-                Icons.location_on_rounded,
-                'District & State',
-                _district.isNotEmpty
-                    ? '$_district, Tamil Nadu'
-                    : 'Not configured'),
-            const Divider(),
-            _buildDetailTile(Icons.map_rounded, 'Taluk',
-                _displayValue(_taluk)),
-            const Divider(),
-            _buildDetailTile(Icons.business_rounded,
-                'Office Headquarters Address', _displayValue(_address)),
-            const Divider(),
-            _buildDetailTile(Icons.access_time_filled_rounded,
-                'Official Business Hours', 'Monday to Saturday (09:30 AM – 05:45 PM)'),
-            const Divider(),
-            _buildDetailTile(Icons.headset_mic_rounded,
-                'IVR Public Grievance Helpline', _displayValue(_ivrNumber)),
-            const Divider(),
-            _buildDetailTile(Icons.phone_rounded, 'Office Contact Phone',
-                _displayValue(_contactPhone)),
-            const Divider(),
-            _buildDetailTile(Icons.email_rounded, 'Office Contact Email',
-                _displayValue(_contactEmail)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBrandingTab() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ListView(
-          children: [
-            // Logo preview
-            if (_logoUrl.isNotEmpty) ...[
-              Center(
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.stroke),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.network(
-                      ApiConfig.fileUrl(_logoUrl),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.broken_image,
-                        size: 40,
-                        color: AppTheme.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            _buildDetailTile(Icons.translate_rounded,
-                'Software Name (Tamil)', _displayValue(_softwareNameTa)),
-            const Divider(),
-            _buildDetailTile(Icons.abc_rounded,
-                'Software Name (English)', _displayValue(_softwareNameEn)),
-            const Divider(),
-            _buildDetailTile(Icons.short_text_rounded,
-                'Tagline (Tamil)', _displayValue(_softwareTaglineTa)),
-            const Divider(),
-            _buildDetailTile(Icons.short_text_rounded,
-                'Tagline (English)', _displayValue(_softwareTaglineEn)),
-            const Divider(),
-            // Color swatches
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.color_lens_rounded, color: AppTheme.primary, size: 24),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Brand Colors', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            if (_primaryColor.isNotEmpty) ...[
-                              _buildColorChip('Primary', _primaryColor),
-                              const SizedBox(width: 12),
-                            ],
-                            if (_secondaryColor.isNotEmpty)
-                              _buildColorChip('Secondary', _secondaryColor),
-                            if (_primaryColor.isEmpty && _secondaryColor.isEmpty)
-                              Text('Not configured', style: TextStyle(
-                                fontSize: 14, color: AppTheme.textMuted, fontStyle: FontStyle.italic)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(),
-            _buildDetailTile(Icons.image_rounded,
-                'Logo URL', _displayValue(_logoUrl, 'No logo set')),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildColorChip(String label, String hexColor) {
-    Color color;
-    try {
-      color = Color(int.parse(hexColor.replaceFirst('#', '0xFF')));
-    } catch (_) {
-      color = Colors.grey;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 16,
-            height: 16,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.black12),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            '$label: $hexColor',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOfficerCredentialsTab() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ListView(
-          children: [
-            _buildDetailTile(Icons.person_rounded, 'Officer Full Name',
-                _displayValue(_officerName, 'Not set')),
-            const Divider(),
-            _buildDetailTile(Icons.email_rounded,
-                'Official Registered Email', _displayValue(_email)),
-            const Divider(),
-            _buildDetailTile(Icons.phone_rounded, 'Contact Phone Number',
-                _displayValue(_phone, 'Not set')),
-            const Divider(),
-            _buildDetailTile(Icons.badge_rounded,
-                'Employee Service Book Code', _displayValue(_empCode, 'Not assigned')),
-            const Divider(),
-            _buildDetailTile(
-                Icons.work_history_rounded,
-                'Service Cadre & Designation',
-                [
-                  if (_cadre.isNotEmpty) _cadre,
-                  if (_designation.isNotEmpty) _designation,
-                ].join(' — ').isNotEmpty
-                    ? [
-                        if (_cadre.isNotEmpty) _cadre,
-                        if (_designation.isNotEmpty) _designation,
-                      ].join(' — ')
-                    : 'Not set'),
-            const Divider(),
-            _buildDetailTile(Icons.translate_rounded,
-                'System Portal Preferences', 'Language: English & தமிழ் • Notifications: Active'),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRbacPermissionsTab() {
-    final permissions = [
-      {
-        'code': 'complaints.manage',
-        'desc': 'Manage & Resolve Public Citizen Complaints',
-        'status': 'Granted'
-      },
-      {
-        'code': 'electricians.assign',
-        'desc': 'Assign & Monitor Field Electrician Work Orders',
-        'status': 'Granted'
-      },
-      {
-        'code': 'assets.register',
-        'desc': 'Register & Inspect Municipal Infrastructure Assets',
-        'status': 'Granted'
-      },
-      {
-        'code': 'mbook.approve',
-        'desc': 'Verify Site Measurement Book (M-Book) Entries',
-        'status': 'Granted'
-      },
-      {
-        'code': 'reports.executive',
-        'desc': 'Access Panchayat Analytics & SLA Compliance Reports',
-        'status': 'Granted'
-      },
-    ];
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Granted Administrative Permissions (Role: $_role)',
-              style:
-                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ListView.separated(
-                itemCount: permissions.length,
-                separatorBuilder: (_, __) => const Divider(),
-                itemBuilder: (context, index) {
-                  final item = permissions[index];
-                  return ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Colors.green,
-                      radius: 14,
-                      child:
-                          Icon(Icons.check, size: 16, color: Colors.white),
-                    ),
-                    title: Text(item['desc']!,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 14)),
-                    subtitle: Text('Permission Code: ${item['code']}',
-                        style: const TextStyle(
-                            fontFamily: 'monospace', fontSize: 12)),
-                    trailing: Chip(
-                      label: Text(item['status']!),
-                      backgroundColor: Colors.green.shade100,
-                      labelStyle: TextStyle(
-                          color: Colors.green.shade900,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDetailTile(IconData icon, String title, String val) {
-    final isNotConfigured = val == 'Not configured' || val == 'Not set' || val == 'Not assigned' || val == 'No logo set';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: AppTheme.primary, size: 24),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: TextStyle(
-                        fontSize: 12, color: AppTheme.textSecondary)),
-                const SizedBox(height: 2),
-                Text(val,
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: isNotConfigured ? AppTheme.textMuted : AppTheme.textPrimary,
-                        fontStyle: isNotConfigured ? FontStyle.italic : FontStyle.normal,
-                    )),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

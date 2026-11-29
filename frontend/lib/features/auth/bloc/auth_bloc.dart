@@ -128,8 +128,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onUpdateUser(UpdateAuthUser event, Emitter<AuthState> emit) async {
     final currentState = state;
     if (currentState is Authenticated) {
-      await SecureStorageService.saveUserJson(jsonEncode(event.user.toJson()));
-      emit(Authenticated(user: event.user, token: currentState.token));
+      // Preserve resolved sidebar nav/permissions when profile endpoints
+      // (like /api/admin/me) return user info without RBAC menus.
+      final merged = event.user.nav.isEmpty && currentState.user.nav.isNotEmpty
+          ? event.user.copyWith(
+              nav: currentState.user.nav,
+              screens: currentState.user.screens,
+              permissions: currentState.user.permissions,
+              isPlatformAdmin: currentState.user.isPlatformAdmin,
+            )
+          : event.user;
+      await SecureStorageService.saveUserJson(jsonEncode(merged.toJson()));
+      emit(Authenticated(user: merged, token: currentState.token));
     }
   }
 
