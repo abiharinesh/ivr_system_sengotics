@@ -70,12 +70,47 @@ class _AppScaffoldState extends State<AppScaffold> {
         );
 
         if (isMobile) {
+          final roleAccent = AppTheme.roleAccent(
+            widget.user.role,
+            branchName: widget.user.orgUnitName,
+          );
           return Scaffold(
+            backgroundColor: AppTheme.bgDark,
             appBar: AppBar(
-              title: Text(widget.title),
+              backgroundColor: AppTheme.bgCard,
+              foregroundColor: AppTheme.textPrimary,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              title: Text(
+                widget.title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
               actions: [
                 IconButton(
-                  icon: const Icon(Icons.logout_rounded),
+                  tooltip: 'Profile',
+                  onPressed: () => context.go('/profile'),
+                  icon: CircleAvatar(
+                    radius: 13,
+                    backgroundColor: roleAccent,
+                    child: Text(
+                      widget.user.email.isNotEmpty
+                          ? widget.user.email[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.logout_rounded, color: AppTheme.textMuted),
                   onPressed: widget.onLogout,
                   tooltip: 'Logout',
                 ),
@@ -573,6 +608,68 @@ class _AppScaffoldState extends State<AppScaffold> {
                 ..._getPrimaryNavItems(),
                 ..._buildDynamicSections(),
               ],
+            ),
+          ),
+          const Divider(height: 1, color: AppTheme.sidebarSurface),
+          InkWell(
+            onTap: () {
+              Navigator.of(context).pop();
+              context.go('/profile');
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: roleAccent,
+                    child: Text(
+                      widget.user.email.isNotEmpty
+                          ? widget.user.email[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.user.email,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.sidebarText,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          widget.user.displayRoleName,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: AppTheme.sidebarMuted,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.logout_rounded,
+                      size: 18,
+                      color: AppTheme.sidebarMuted,
+                    ),
+                    onPressed: widget.onLogout,
+                    tooltip: 'Logout',
+                  ),
+                ],
+              ),
             ),
           ),
         ],

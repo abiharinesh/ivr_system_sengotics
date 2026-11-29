@@ -180,74 +180,85 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final s in screens)
-              InkWell(
-                onTap: () => context.go(s.route),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: 224,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCard,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final maxW = constraints.maxWidth;
+            final cardW = maxW < 340
+                ? maxW
+                : maxW < 560
+                    ? (maxW - 10) / 2
+                    : 224.0;
+            return Wrap(
+              spacing: maxW < 560 ? 10 : 12,
+              runSpacing: maxW < 560 ? 10 : 12,
+              children: [
+                for (final s in screens)
+                  InkWell(
+                    onTap: () => context.go(s.route),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.stroke),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: roleAccent.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          screenIcon(s.icon),
-                          size: 18,
-                          color: roleAccent,
-                        ),
+                    child: Container(
+                      width: cardW,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppTheme.bgCard,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppTheme.stroke),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.labelEn,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textPrimary,
-                              ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: roleAccent.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                            Text(
-                              s.groupKey,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: AppTheme.textMuted,
-                              ),
+                            child: Icon(
+                              screenIcon(s.icon),
+                              size: 17,
+                              color: roleAccent,
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.labelEn,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  s.groupKey,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: AppTheme.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (maxW >= 560)
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 15,
+                              color: AppTheme.textMuted,
+                            ),
+                        ],
                       ),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 15,
-                        color: AppTheme.textMuted,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ],
     );
@@ -356,8 +367,10 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       branchName: u?.orgUnitName,
     );
 
+    final isMobile = MediaQuery.of(context).size.width < 560;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+      padding: EdgeInsets.fromLTRB(isMobile ? 14 : 20, 18, isMobile ? 14 : 20, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -368,7 +381,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 Text(
                   _headerTitle(u),
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: isMobile ? 18 : 22,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.textPrimary,
                     letterSpacing: -0.3,

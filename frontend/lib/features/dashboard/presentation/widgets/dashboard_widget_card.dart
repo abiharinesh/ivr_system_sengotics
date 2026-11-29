@@ -594,103 +594,109 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
     if (total <= 0) return _noData();
     final shown = data.series.take(6).toList();
 
-    return Row(
-      children: [
-        SizedBox(
-          width: 116,
-          height: 116,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              PieChart(
-                PieChartData(
-                  sectionsSpace: 2,
-                  centerSpaceRadius: 34,
-                  startDegreeOffset: -90,
-                  sections: [
-                    for (var i = 0; i < shown.length; i++)
-                      PieChartSectionData(
-                        value: shown[i].value,
-                        color: _palette[i % _palette.length],
-                        radius: 20,
-                        showTitle: false,
-                      ),
-                  ],
-                ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 300;
+        final ringSize = compact ? 86.0 : 116.0;
+        return Row(
+          children: [
+            SizedBox(
+              width: ringSize,
+              height: ringSize,
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Text(
-                    NumberFormat.compact(locale: 'en_IN').format(total.round()),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.textPrimary,
-                      height: 1.0,
-                    ),
-                  ),
-                  Text(
-                    'TOTAL',
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < shown.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(
-                          color: _palette[i % _palette.length],
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          shown[i].label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textSecondary,
+                  PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: compact ? 24 : 34,
+                      startDegreeOffset: -90,
+                      sections: [
+                        for (var i = 0; i < shown.length; i++)
+                          PieChartSectionData(
+                            value: shown[i].value,
+                            color: _palette[i % _palette.length],
+                            radius: compact ? 15 : 20,
+                            showTitle: false,
                           ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        NumberFormat.compact(locale: 'en_IN').format(total.round()),
+                        style: TextStyle(
+                          fontSize: compact ? 13 : 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textPrimary,
+                          height: 1.0,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Text(
-                        '${((shown[i].value / total) * 100).round()}%',
+                        'TOTAL',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: compact ? 7.5 : 8.5,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
+                          letterSpacing: 0.6,
+                          color: AppTheme.textMuted,
                         ),
                       ),
                     ],
                   ),
-                ),
-            ],
-          ),
-        ),
-      ],
+                ],
+              ),
+            ),
+            SizedBox(width: compact ? 10 : 16),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < shown.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: _palette[i % _palette.length],
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              shown[i].label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: compact ? 11 : 12,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${((shown[i].value / total) * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: compact ? 11 : 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -701,78 +707,93 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
     final cols =
         data.columns.isNotEmpty ? data.columns : data.rows.first.keys.toList();
 
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                for (final c in cols)
-                  Expanded(
-                    flex: c == cols.first ? 2 : 1,
-                    child: Text(
-                      c.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign:
-                          c == cols.last && cols.length > 1 ? TextAlign.right : null,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: AppTheme.textMuted,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final needsHScroll = cols.length >= 3 && constraints.maxWidth < 380;
+        final tableContent = SizedBox(
+          width: needsHScroll ? 420 : constraints.maxWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    for (final c in cols)
+                      Expanded(
+                        flex: c == cols.first ? 2 : 1,
+                        child: Text(
+                          c.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: c == cols.last && cols.length > 1
+                              ? TextAlign.right
+                              : null,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                            color: AppTheme.textMuted,
+                          ),
+                        ),
                       ),
-                    ),
+                  ],
+                ),
+              ),
+              for (var i = 0; i < data.rows.take(8).length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: i.isEven
+                        ? AppTheme.bgSurface.withValues(alpha: 0.6)
+                        : null,
+                    borderRadius: BorderRadius.circular(7),
                   ),
-              ],
-            ),
+                  child: Row(
+                    children: [
+                      for (final c in cols)
+                        Expanded(
+                          flex: c == cols.first ? 2 : 1,
+                          child: (c == 'Status' || c == 'Priority')
+                              ? Align(
+                                  alignment: c == cols.last && cols.length > 1
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: _statusPill(_cell(data.rows[i][c])),
+                                )
+                              : Text(
+                                  _cell(data.rows[i][c]),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: c == cols.last && cols.length > 1
+                                      ? TextAlign.right
+                                      : null,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: c == cols.first
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: c == cols.first
+                                        ? AppTheme.textPrimary
+                                        : AppTheme.textSecondary,
+                                  ),
+                                ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
           ),
-          for (var i = 0; i < data.rows.take(8).length; i++)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-              decoration: BoxDecoration(
-                // Zebra striping rather than dividers: fewer lines, same
-                // scannability on a dense panel.
-                color: i.isEven ? AppTheme.bgSurface.withValues(alpha: 0.6) : null,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Row(
-                children: [
-                  for (final c in cols)
-                    Expanded(
-                      flex: c == cols.first ? 2 : 1,
-                      child: (c == 'Status' || c == 'Priority')
-                          ? Align(
-                              alignment: c == cols.last && cols.length > 1
-                                  ? Alignment.centerRight
-                                  : Alignment.centerLeft,
-                              child: _statusPill(_cell(data.rows[i][c])),
-                            )
-                          : Text(
-                              _cell(data.rows[i][c]),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: c == cols.last && cols.length > 1
-                                  ? TextAlign.right
-                                  : null,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: c == cols.first
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                color: c == cols.first
-                                    ? AppTheme.textPrimary
-                                    : AppTheme.textSecondary,
-                              ),
-                            ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+        );
+        return SingleChildScrollView(
+          child: needsHScroll
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: tableContent,
+                )
+              : tableContent,
+        );
+      },
     );
   }
 

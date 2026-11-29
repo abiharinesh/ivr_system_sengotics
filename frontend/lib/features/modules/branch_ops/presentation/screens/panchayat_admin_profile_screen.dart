@@ -541,128 +541,150 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
               ),
             ),
           ],
-          // Top Header Banner Card
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.stroke),
-              boxShadow: AppTheme.softShadow,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildAvatarOrLogo(),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          // Top Header Banner Card (responsive for mobile & desktop)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 680;
+              final infoColumn = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              displayName,
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.textPrimary,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade100,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.check_circle,
-                                    size: 14, color: Colors.green),
-                                const SizedBox(width: 4),
-                                Text(
-                                  roleTitle,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.green.shade900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
                       Text(
-                        [
-                          if (_panchayatName.isNotEmpty) _panchayatName,
-                          if (_district.isNotEmpty) _district,
-                        ].join(' • '),
+                        displayName,
                         style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textSecondary),
+                          fontSize: isNarrow ? 19 : 22,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
-                      if (_branchCode.isNotEmpty || _empCode.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          [
-                            if (_branchCode.isNotEmpty) 'Branch: $_branchCode',
-                            if (_empCode.isNotEmpty) 'Employee: $_empCode',
-                          ].join(' • '),
-                          style: TextStyle(
-                              fontSize: 13, color: AppTheme.textMuted),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade100,
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      ],
-                      if (_softwareNameTa.isNotEmpty || _softwareNameEn.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primary.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            [
-                              if (_softwareNameTa.isNotEmpty) _softwareNameTa,
-                              if (_softwareNameEn.isNotEmpty) _softwareNameEn,
-                            ].join(' — '),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primary,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.check_circle,
+                                size: 14, color: Colors.green),
+                            const SizedBox(width: 4),
+                            Text(
+                              roleTitle,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green.shade900,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ],
                   ),
-                ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _showEditProfileDialog,
-                      icon: const Icon(Icons.edit_rounded, size: 17),
-                      label: const Text('Edit Profile'),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => context.go('/change-password'),
-                      icon: const Icon(Icons.lock_reset_rounded, size: 17),
-                      label: const Text('Update Password'),
+                  const SizedBox(height: 6),
+                  Text(
+                    [
+                      if (_panchayatName.isNotEmpty) _panchayatName,
+                      if (_district.isNotEmpty) _district,
+                    ].join(' • '),
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textSecondary),
+                  ),
+                  if (_branchCode.isNotEmpty || _empCode.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      [
+                        if (_branchCode.isNotEmpty) 'Branch: $_branchCode',
+                        if (_empCode.isNotEmpty) 'Employee: $_empCode',
+                      ].join(' • '),
+                      style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
                     ),
                   ],
+                  if (_softwareNameTa.isNotEmpty || _softwareNameEn.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        [
+                          if (_softwareNameTa.isNotEmpty) _softwareNameTa,
+                          if (_softwareNameEn.isNotEmpty) _softwareNameEn,
+                        ].join(' — '),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+
+              final actionButtons = Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _showEditProfileDialog,
+                    icon: const Icon(Icons.edit_rounded, size: 17),
+                    label: const Text('Edit Profile'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => context.go('/change-password'),
+                    icon: const Icon(Icons.lock_reset_rounded, size: 17),
+                    label: const Text('Update Password'),
+                  ),
+                ],
+              );
+
+              return Container(
+                padding: EdgeInsets.all(isNarrow ? 16 : 24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.stroke),
+                  boxShadow: AppTheme.softShadow,
                 ),
-              ],
-            ),
+                child: isNarrow
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              _buildAvatarOrLogo(),
+                              const SizedBox(width: 14),
+                              Expanded(child: infoColumn),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          actionButtons,
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildAvatarOrLogo(),
+                          const SizedBox(width: 20),
+                          Expanded(child: infoColumn),
+                          const SizedBox(width: 16),
+                          actionButtons,
+                        ],
+                      ),
+              );
+            },
           ),
           const SizedBox(height: 20),
 
