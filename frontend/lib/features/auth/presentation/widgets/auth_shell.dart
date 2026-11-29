@@ -124,7 +124,7 @@ class AuthShell extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Ooraatchi',
+                      'Makkal Kural',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -133,7 +133,7 @@ class AuthShell extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'ஊராட்சி',
+                      'மக்கள் குரல்',
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
@@ -176,7 +176,7 @@ class AuthShell extends StatelessWidget {
                     Icon(Icons.phone_in_talk_rounded, color: Colors.amber, size: 16),
                     SizedBox(width: 6),
                     Text(
-                      'DEMO IVR HELPLINES',
+                      'AI VOICE AGENT HELPLINE',
                       style: TextStyle(
                         color: Colors.amber,
                         fontSize: 11,
@@ -188,7 +188,7 @@ class AuthShell extends StatelessWidget {
                 ),
                 SizedBox(height: 6),
                 Text(
-                  '📞 Main Helpline: 04440115043\n📞 Demo Trial Line: 04440115434',
+                  '📞 Citizen Helpline: 04440115043',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -219,7 +219,7 @@ class AuthShell extends StatelessWidget {
   }
 
   static const _points = [
-    (Icons.report_problem_rounded, 'Grievances & IVR'),
+    (Icons.report_problem_rounded, 'Grievances & AI Voice Agent'),
     (Icons.currency_rupee_rounded, 'Revenue & licensing'),
     (Icons.home_work_rounded, 'Permits & registration'),
     (Icons.engineering_rounded, 'Works & procurement'),

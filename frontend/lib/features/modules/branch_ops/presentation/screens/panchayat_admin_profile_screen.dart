@@ -91,10 +91,13 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
         _phone = map['phone_e164']?.toString() ?? '';
         _officerName = nameStr.isNotEmpty ? nameStr.toUpperCase() : '';
 
-        // Panchayat fields — direct from DB, no dummy fallbacks
-        _panchayatName = panchayat?['name']?.toString() ?? '';
-        _branchCode = panchayat?['branch_code']?.toString() ?? '';
-        _district = panchayat?['district']?.toString() ?? '';
+        // Panchayat fields — direct from DB, with district fallback for tenant_admin
+        _panchayatName = panchayat?['name']?.toString() ??
+            (roleStr == 'tenant_admin' ? 'Coimbatore District (All Org Units)' : '');
+        _branchCode = panchayat?['branch_code']?.toString() ??
+            (roleStr == 'tenant_admin' ? 'CBE-DIST' : '');
+        _district = panchayat?['district']?.toString() ??
+            (roleStr == 'tenant_admin' ? 'Coimbatore, Tamil Nadu' : '');
         _taluk = panchayat?['taluk']?.toString() ?? '';
         _address = panchayat?['address']?.toString() ?? '';
         _ivrNumber = panchayat?['ivr_number']?.toString() ?? '';
@@ -515,7 +518,19 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
     }
 
     final roleTitle =
-        _role == 'super_admin' ? 'Super Admin' : 'Active Panchayat Admin';
+        _role == 'super_admin'
+            ? 'Super Admin'
+            : _role == 'tenant_admin'
+                ? 'Active District Collector'
+                : _role == 'district_panchayat_officer'
+                    ? 'Active District Panchayat Officer'
+                    : _role == 'block_development_officer'
+                        ? 'Active Block Development Officer'
+                        : _role == 'executive_officer'
+                            ? 'Active Executive Officer'
+                            : _role == 'municipal_commissioner'
+                                ? 'Active Municipal Commissioner'
+                                : 'Active Panchayat Admin';
     final displayName = _officerName.isNotEmpty ? _officerName : (_email.isNotEmpty ? _email.split('@').first.toUpperCase() : 'Admin');
 
     return SingleChildScrollView(

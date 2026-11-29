@@ -135,7 +135,7 @@ class _AppScaffoldState extends State<AppScaffold> {
   /// during layout rather than build and must not register a dependency.
   UserModel? get _user {
     final state = context.read<AuthBloc>().state;
-    return state is Authenticated ? state.user : null;
+    return state is Authenticated ? state.user : widget.user;
   }
 
   /// Convenience: all nav routes reachable from the current sidebar.
