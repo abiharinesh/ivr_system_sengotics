@@ -567,6 +567,11 @@ async function main() {
       branch_type: 'MUNICIPALITY',
       branch_code: 'MTP-MU',
     });
+    const sulurTp = await upsertOrgUnit(prisma, {
+      name: 'Sulur Town Panchayat',
+      branch_type: 'TOWN_PANCHAYAT',
+      branch_code: 'SLR-TP',
+    });
     const districtPanchayat = await upsertOrgUnit(prisma, {
       name: 'Coimbatore District Panchayat',
       branch_type: 'DISTRICT_PANCHAYAT',
@@ -649,6 +654,30 @@ async function main() {
       roleName: 'tenant_admin',
       orgUnitId: null,
       accessScope: 'all_org_units',
+    });
+    await createCoimbatoreUser(prisma, roleMap, creds, {
+      email: 'dpo@coimbatore.gov.in',
+      roleName: 'district_panchayat_officer',
+      orgUnitId: districtPanchayat.id,
+      accessScope: 'child_org_units',
+    });
+    await createCoimbatoreUser(prisma, roleMap, creds, {
+      email: 'commissioner.cbe@coimbatore.gov.in',
+      roleName: 'municipal_commissioner',
+      orgUnitId: corp.id,
+      accessScope: 'own_org_unit',
+    });
+    await createCoimbatoreUser(prisma, roleMap, creds, {
+      email: 'commissioner.mtp@coimbatore.gov.in',
+      roleName: 'municipal_commissioner',
+      orgUnitId: mtp.id,
+      accessScope: 'own_org_unit',
+    });
+    await createCoimbatoreUser(prisma, roleMap, creds, {
+      email: 'eo.sulur@coimbatore.gov.in',
+      roleName: 'executive_officer',
+      orgUnitId: sulurTp.id,
+      accessScope: 'own_org_unit',
     });
     await createCoimbatoreUser(prisma, roleMap, creds, {
       email: 'karamadai.union@coimbatore.gov.in',
