@@ -17,10 +17,16 @@ import 'package:ivr_frontend/features/dashboard/data/dashboard_models.dart';
 /// dependency and unused, and a hand-rolled painter cannot give a government
 /// officer a tooltip telling them which day the spike was.
 class DashboardWidgetCard extends StatefulWidget {
-  const DashboardWidgetCard({super.key, required this.data, this.onOpen});
+  const DashboardWidgetCard({
+    super.key,
+    required this.data,
+    this.onOpen,
+    this.accentColor,
+  });
 
   final DashboardWidgetData data;
   final void Function(String route)? onOpen;
+  final Color? accentColor;
 
   @override
   State<DashboardWidgetCard> createState() => _DashboardWidgetCardState();
@@ -31,11 +37,13 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
 
   DashboardWidgetData get data => widget.data;
 
+  Color get _roleAccent => widget.accentColor ?? AppTheme.primary;
+
   Color get _accent => switch (data.tone) {
         WidgetTone.good => AppTheme.accent,
         WidgetTone.warn => AppTheme.warning,
         WidgetTone.bad => AppTheme.error,
-        WidgetTone.neutral => AppTheme.primary,
+        WidgetTone.neutral => _roleAccent,
       };
 
   /// A palette for multi-series charts. Ordered so neighbouring slices stay
@@ -195,12 +203,11 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
   String get _formattedValue {
     final v = data.value;
     if (v == null) return '—';
-    // Money and long counts read better grouped; a 3.4 average must not become
-    // "3" and a percentage must not gain a comma.
+    final prefix = data.code == 'tax_collected' ? '₹' : '';
     if (v is int || v == v.roundToDouble()) {
-      return NumberFormat.decimalPattern('en_IN').format(v.round());
+      return '$prefix${NumberFormat.decimalPattern('en_IN').format(v.round())}';
     }
-    return v.toStringAsFixed(1);
+    return '$prefix${v.toStringAsFixed(1)}';
   }
 
   Widget _counter() {
@@ -600,23 +607,51 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
     return Row(
       children: [
         SizedBox(
-          width: 108,
-          height: 108,
-          child: PieChart(
-            PieChartData(
-              sectionsSpace: 2,
-              centerSpaceRadius: 30,
-              startDegreeOffset: -90,
-              sections: [
-                for (var i = 0; i < shown.length; i++)
-                  PieChartSectionData(
-                    value: shown[i].value,
-                    color: _palette[i % _palette.length],
-                    radius: 20,
-                    showTitle: false,
+          width: 116,
+          height: 116,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PieChart(
+                PieChartData(
+                  sectionsSpace: 2,
+                  centerSpaceRadius: 34,
+                  startDegreeOffset: -90,
+                  sections: [
+                    for (var i = 0; i < shown.length; i++)
+                      PieChartSectionData(
+                        value: shown[i].value,
+                        color: _palette[i % _palette.length],
+                        radius: 20,
+                        showTitle: false,
+                      ),
+                  ],
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    NumberFormat.compact(locale: 'en_IN').format(total.round()),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                      height: 1.0,
+                    ),
                   ),
-              ],
-            ),
+                  Text(
+                    'TOTAL',
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: AppTheme.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         const SizedBox(width: 16),
@@ -718,28 +753,69 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
                   for (final c in cols)
                     Expanded(
                       flex: c == cols.first ? 2 : 1,
-                      child: Text(
-                        _cell(data.rows[i][c]),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: c == cols.last && cols.length > 1
-                            ? TextAlign.right
-                            : null,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: c == cols.first
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: c == cols.first
-                              ? AppTheme.textPrimary
-                              : AppTheme.textSecondary,
-                        ),
-                      ),
+                      child: (c == 'Status' || c == 'Priority')
+                          ? Align(
+                              alignment: c == cols.last && cols.length > 1
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              child: _statusPill(_cell(data.rows[i][c])),
+                            )
+                          : Text(
+                              _cell(data.rows[i][c]),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: c == cols.last && cols.length > 1
+                                  ? TextAlign.right
+                                  : null,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: c == cols.first
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: c == cols.first
+                                    ? AppTheme.textPrimary
+                                    : AppTheme.textSecondary,
+                              ),
+                            ),
                     ),
                 ],
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _statusPill(String text) {
+    final lower = text.toLowerCase();
+    final color = (lower.contains('healthy') ||
+            lower.contains('normal') ||
+            lower.contains('approved') ||
+            lower.contains('resolved') ||
+            lower.contains('low'))
+        ? AppTheme.accent
+        : (lower.contains('overdue') ||
+                lower.contains('attention') ||
+                lower.contains('high') ||
+                lower.contains('critical') ||
+                lower.contains('breached'))
+            ? AppTheme.error
+            : AppTheme.warning;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     );
   }

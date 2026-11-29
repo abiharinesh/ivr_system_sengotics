@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ivr_frontend/config/app_theme.dart';
+import 'package:ivr_frontend/features/auth/bloc/auth_bloc.dart';
+import 'package:ivr_frontend/features/auth/bloc/auth_event.dart';
 import 'package:ivr_frontend/core/api/api_exceptions.dart';
 import 'package:ivr_frontend/core/widgets/app_empty_state.dart';
 import 'package:ivr_frontend/core/widgets/app_error_state.dart';
@@ -202,6 +205,9 @@ class _RoleAccessPaneState extends State<RoleAccessPane> {
           ? 'Screens updated. Holders of this role see the change at their next sign-in.'
           : 'Permissions updated.');
       widget.onChanged?.call();
+      try {
+        context.read<AuthBloc>().add(AuthCheckRequested());
+      } catch (_) {}
       await _refreshRoleCounts();
     } catch (e) {
       if (!mounted) return;

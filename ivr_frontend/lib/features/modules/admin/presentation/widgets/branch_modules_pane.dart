@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ivr_frontend/config/app_theme.dart';
 import 'package:ivr_frontend/core/api/api_exceptions.dart';
 import 'package:ivr_frontend/core/models/panchayat_model.dart';
 import 'package:ivr_frontend/core/widgets/app_error_state.dart';
 import 'package:ivr_frontend/core/widgets/app_loading_state.dart';
-import 'package:ivr_frontend/features/modules/admin/data/super_admin_repository.dart';
+import 'package:ivr_frontend/features/auth/bloc/auth_bloc.dart';
+import 'package:ivr_frontend/features/auth/bloc/auth_event.dart';
+import 'package:ivr_frontend/features/modules/admin/data/rbac_repository.dart';
 
 /// Which modules a branch has switched on.
 ///
@@ -23,7 +26,7 @@ class BranchModulesPane extends StatefulWidget {
 }
 
 class _BranchModulesPaneState extends State<BranchModulesPane> {
-  final _repo = SuperAdminRepository();
+  final _repo = RbacRepository();
 
   bool _loading = true;
   String? _error;
@@ -77,7 +80,7 @@ class _BranchModulesPaneState extends State<BranchModulesPane> {
       _error = null;
     });
     try {
-      final branches = await _repo.listPanchayats();
+      final branches = await _repo.listTenantBranches(forceRefresh: true);
       if (!mounted) return;
       setState(() {
         _branches = branches;
@@ -96,7 +99,7 @@ class _BranchModulesPaneState extends State<BranchModulesPane> {
 
   Future<void> _loadConfig(int orgUnitId) async {
     try {
-      final cfg = await _repo.getFeatureConfig(orgUnitId);
+      final cfg = await _repo.getTenantBranchFeatures(orgUnitId);
       if (!mounted) return;
       setState(() => _config = cfg);
     } catch (e) {
@@ -125,9 +128,12 @@ class _BranchModulesPaneState extends State<BranchModulesPane> {
       _saving = true;
     });
     try {
-      await _repo.updateFeatureConfig(branch.id, {key: value});
+      await _repo.updateTenantBranchFeatures(branch.id, {key: value});
       if (!mounted) return;
       setState(() => _saving = false);
+      try {
+        context.read<AuthBloc>().add(AuthCheckRequested());
+      } catch (_) {}
     } catch (e) {
       if (!mounted) return;
       // Put the switch back where it was: leaving it showing the value we

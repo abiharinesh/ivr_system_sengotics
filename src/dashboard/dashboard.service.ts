@@ -100,12 +100,21 @@ export class DashboardService {
       );
     }
 
-    const scope = isSuperAdmin ? null : orgUnitId;
+    const scopeOrgIds = isSuperAdmin
+      ? null
+      : await this.resolveOrgScope(tenantId, orgUnitId);
 
     const computed = await Promise.all(
       widgets.map((w) =>
-        this.compute(w.code, w.title, w.widget_type, w.data_source, w.default_size, scope)
-          .catch((e): WidgetPayload => {
+        this.compute(
+          w.code,
+          w.title,
+          w.widget_type,
+          w.data_source,
+          w.default_size,
+          tenantId,
+          scopeOrgIds,
+        ).catch((e): WidgetPayload => {
             // One failing panel must not blank the whole dashboard.
             this.logger.warn(`Widget "${w.code}" failed: ${e.message}`);
             return {
@@ -122,11 +131,44 @@ export class DashboardService {
 
     return {
       role,
-      org_unit_id: scope,
+      org_unit_id: isSuperAdmin ? null : orgUnitId,
       generated_at: new Date().toISOString(),
       configured: layout != null,
       widgets: computed,
     };
+  }
+
+  private async resolveOrgScope(
+    tenantId: string,
+    orgUnitId: number | null,
+  ): Promise<number[] | null> {
+    if (orgUnitId == null) return null;
+    if (!this.prisma.orgUnit?.findMany) return [orgUnitId];
+    const allUnits = await this.prisma.orgUnit.findMany({
+      where: { tenant_id: tenantId, is_deleted: false },
+      select: { id: true, parent_org_unit_id: true },
+    });
+    const childrenMap = new Map<number, number[]>();
+    for (const u of allUnits) {
+      if (u.parent_org_unit_id != null) {
+        if (!childrenMap.has(u.parent_org_unit_id)) {
+          childrenMap.set(u.parent_org_unit_id, []);
+        }
+        childrenMap.get(u.parent_org_unit_id)!.push(u.id);
+      }
+    }
+    const result = new Set<number>([orgUnitId]);
+    const queue = [orgUnitId];
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      for (const childId of childrenMap.get(curr) ?? []) {
+        if (!result.has(childId)) {
+          result.add(childId);
+          queue.push(childId);
+        }
+      }
+    }
+    return [...result];
   }
 
   // ── Widget computation ────────────────────────────────────────────────────
@@ -137,7 +179,8 @@ export class DashboardService {
     widgetType: string,
     dataSource: string,
     size: string,
-    org: number | null,
+    tenantId: string,
+    orgIds: number[] | null,
   ): Promise<WidgetPayload> {
     const base: WidgetPayload = {
       code,
@@ -146,7 +189,31 @@ export class DashboardService {
       data_source: dataSource,
       size,
     };
-    const where = org == null ? {} : { org_unit_id: org };
+    const org = orgIds != null && orgIds.length === 1 ? orgIds[0] : null;
+    const where =
+      orgIds == null
+        ? tenantId === '__system__'
+          ? {}
+          : { org_unit: { tenant_id: tenantId } }
+        : orgIds.length === 1
+          ? { org_unit_id: orgIds[0] }
+          : { org_unit_id: { in: orgIds } };
+    const tenantOrOrgWhere =
+      orgIds == null
+        ? tenantId === '__system__'
+          ? {}
+          : { tenant_id: tenantId }
+        : orgIds.length === 1
+          ? { org_unit_id: orgIds[0] }
+          : { org_unit_id: { in: orgIds } };
+    const propWhere =
+      orgIds == null
+        ? tenantId === '__system__'
+          ? {}
+          : { property: { org_unit: { tenant_id: tenantId } } }
+        : orgIds.length === 1
+          ? { property: { org_unit_id: orgIds[0] } }
+          : { property: { org_unit_id: { in: orgIds } } };
 
     switch (code) {
       // ── Complaints ────────────────────────────────────────────────────────
@@ -272,7 +339,7 @@ export class DashboardService {
       // ── Property tax ──────────────────────────────────────────────────────
       case 'tax_collected': {
         const agg = await this.prisma.taxPayment.aggregate({
-          where: org == null ? {} : { property: { org_unit_id: org } },
+          where: propWhere,
           _sum: { paid_amount: true, demand_amount: true },
         });
         const paid = Number(agg._sum.paid_amount ?? 0);
@@ -291,7 +358,7 @@ export class DashboardService {
       case 'tax_defaulters': {
         const value = await this.prisma.taxPayment.count({
           where: {
-            ...(org == null ? {} : { property: { org_unit_id: org } }),
+            ...propWhere,
             status: { in: ['unpaid', 'overdue', 'partial'] },
             due_date: { lt: new Date() },
           },
@@ -309,7 +376,7 @@ export class DashboardService {
         const since = new Date(Date.now() - 179 * DAY);
         const rows = await this.prisma.taxPayment.findMany({
           where: {
-            ...(org == null ? {} : { property: { org_unit_id: org } }),
+            ...propWhere,
             paid_at: { gte: since },
           },
           select: { paid_at: true, paid_amount: true },
@@ -801,6 +868,317 @@ export class DashboardService {
           value: complaints.length,
           caption: `open complaints across ${wards.size} ward(s)`,
           route: '/complaints',
+        };
+      }
+
+      // ── Platform (Super Admin) ────────────────────────────────────────────
+      case 'platform_active_tenants': {
+        const value = await this.prisma.tenant.count({
+          where: { is_active: true, id: { not: '__system__' } },
+        });
+        return {
+          ...base,
+          value,
+          caption: 'Active district tenants',
+          tone: 'good',
+          route: '/admin/tenants',
+        };
+      }
+
+      case 'platform_total_org_units': {
+        const value = await this.prisma.orgUnit.count({
+          where: { is_deleted: false, is_active: true },
+        });
+        return {
+          ...base,
+          value,
+          caption: 'Active org units across tenants',
+          tone: 'neutral',
+          route: '/panchayats',
+        };
+      }
+
+      case 'platform_exotel_numbers': {
+        const value = await this.prisma.exotelPhoneNumber.count({
+          where: { is_active: true },
+        });
+        return {
+          ...base,
+          value,
+          caption: 'Configured IVR channels',
+          tone: 'good',
+          route: '/admin/exotel',
+        };
+      }
+
+      case 'platform_audit_events': {
+        const value = await this.prisma.auditLog.count();
+        return {
+          ...base,
+          value,
+          caption: 'Recorded audit events',
+          tone: 'neutral',
+          route: '/admin/audit-logs',
+        };
+      }
+
+      case 'platform_complaints_by_tenant': {
+        const tenants = await this.prisma.tenant.findMany({
+          where: { id: { not: '__system__' }, is_active: true },
+          select: { id: true, name: true },
+        });
+        const series = await Promise.all(
+          tenants.map(async (t) => ({
+            label: t.name,
+            value: await this.prisma.complaint.count({
+              where: { org_unit: { tenant_id: t.id } },
+            }),
+          })),
+        );
+        return {
+          ...base,
+          series,
+          caption: 'Total complaints per tenant',
+          route: '/admin/tenants',
+        };
+      }
+
+      case 'platform_module_adoption': {
+        const configs = await this.prisma.branchFeatureConfig.findMany();
+        const total = configs.length || 1;
+        const countOn = (k: keyof typeof configs[number]) =>
+          configs.filter((c) => Boolean(c[k])).length;
+        return {
+          ...base,
+          series: [
+            { label: 'Complaints & IVR', value: countOn('complaint_mgmt') },
+            { label: 'Street Lights', value: countOn('street_light_mgmt') },
+            { label: 'Water Supply', value: countOn('water_supply_mgmt') },
+            { label: 'Property Tax', value: countOn('market_mgmt') },
+            { label: 'Solid Waste', value: countOn('solid_waste_mgmt') },
+          ],
+          value: total,
+          caption: `Across ${configs.length} branch configs`,
+          route: '/panchayats',
+        };
+      }
+
+      case 'platform_tenant_health': {
+        const tenants = await this.prisma.tenant.findMany({
+          where: { id: { not: '__system__' } },
+          select: { id: true, name: true, slug: true, is_active: true },
+        });
+        const rows = await Promise.all(
+          tenants.map(async (t) => {
+            const [branches, users] = await Promise.all([
+              this.prisma.orgUnit.count({
+                where: { tenant_id: t.id, is_deleted: false },
+              }),
+              this.prisma.user.count({
+                where: { tenant_id: t.id, is_active: true },
+              }),
+            ]);
+            return {
+              Tenant: t.name,
+              Slug: t.slug,
+              'Active Branches': branches,
+              'Active Users': users,
+              Status: t.is_active ? 'Healthy' : 'Inactive',
+            };
+          }),
+        );
+        return {
+          ...base,
+          columns: ['Tenant', 'Slug', 'Active Branches', 'Active Users', 'Status'],
+          rows,
+          route: '/admin/tenants',
+        };
+      }
+
+      // ── Role-specific Coimbatore widgets ──────────────────────────────────
+      case 'complaints_by_branch': {
+        const units = await this.prisma.orgUnit.findMany({
+          where: {
+            tenant_id: tenantId,
+            is_deleted: false,
+            branch_type: { in: ['MUNICIPAL_CORPORATION', 'MUNICIPALITY', 'PANCHAYAT_UNION'] },
+          },
+          select: { id: true, name: true, branch_code: true },
+          take: 10,
+        });
+        const rows = await Promise.all(
+          units.map(async (u) => {
+            const branchScope = await this.resolveOrgScope(tenantId, u.id);
+            const open = await this.prisma.complaint.count({
+              where: {
+                org_unit_id: { in: branchScope ?? [u.id] },
+                status: { in: ['pending', 'assigned', 'in_progress'] },
+              },
+            });
+            return {
+              Branch: `${u.name} (${u.branch_code ?? ''})`,
+              'Open Count': open,
+              Status: open > 25 ? 'Attention' : 'Normal',
+            };
+          }),
+        );
+        return {
+          ...base,
+          columns: ['Branch', 'Open Count', 'Status'],
+          rows,
+          route: '/complaints',
+        };
+      }
+
+      case 'complaints_by_child_vp': {
+        const children = await this.prisma.orgUnit.findMany({
+          where: {
+            tenant_id: tenantId,
+            is_deleted: false,
+            ...(orgIds ? { parent_org_unit_id: { in: orgIds } } : {}),
+          },
+          select: { id: true, name: true },
+          take: 12,
+        });
+        const series = await Promise.all(
+          children.map(async (c) => ({
+            label: c.name.replace(/ Village Panchayat| Panchayat Union/g, ''),
+            value: await this.prisma.complaint.count({
+              where: { org_unit_id: c.id },
+            }),
+          })),
+        );
+        return {
+          ...base,
+          series: series.sort((a, b) => b.value - a.value),
+          route: '/complaints',
+        };
+      }
+
+      case 'complaints_escalated':
+      case 'complaints_unassigned':
+      case 'complaints_open_list': {
+        const extra =
+          code === 'complaints_unassigned'
+            ? { assigned_to: null }
+            : code === 'complaints_escalated'
+              ? { urgency_level: { in: ['high', 'critical'] } }
+              : {};
+        const items = await this.prisma.complaint.findMany({
+          where: {
+            ...where,
+            ...extra,
+            status: { in: ['pending', 'assigned', 'in_progress', 'manual_review'] },
+          },
+          orderBy: { created_at: 'desc' },
+          take: 8,
+          select: {
+            id: true,
+            category: true,
+            urgency_level: true,
+            status: true,
+            voice_call_id: true,
+          },
+        });
+        return {
+          ...base,
+          columns: ['Ticket', 'Category', 'Channel', 'Priority', 'Status'],
+          rows: items.map((c) => ({
+            Ticket: `#CMP-${c.id}`,
+            Category: this.pretty(c.category ?? 'General'),
+            Channel: c.voice_call_id ? 'Voice IVR' : 'Portal',
+            Priority: this.pretty(c.urgency_level ?? 'medium'),
+            Status: this.pretty(c.status ?? 'pending'),
+          })),
+          route: '/complaints',
+        };
+      }
+
+      case 'poles_count': {
+        const value = await this.prisma.electricPole.count({ where });
+        return {
+          ...base,
+          value,
+          caption: 'Active street light poles',
+          tone: 'good',
+          route: '/poles',
+        };
+      }
+
+      case 'tanks_count': {
+        const value = await this.prisma.waterTankBorewell.count({ where });
+        return {
+          ...base,
+          value,
+          caption: 'Monitored tanks & borewells',
+          tone: 'neutral',
+          route: '/water',
+        };
+      }
+
+      case 'certificates_pending': {
+        const value = await this.prisma.certificateRequest.count({
+          where: { ...where, review_status: 'pending' },
+        });
+        return {
+          ...base,
+          value,
+          caption: 'Awaiting officer verification',
+          tone: value === 0 ? 'good' : 'warn',
+          route: '/certificates',
+        };
+      }
+
+      case 'tax_defaulters_list': {
+        const rows = await this.prisma.taxPayment.findMany({
+          where: {
+            ...propWhere,
+            status: { in: ['unpaid', 'overdue', 'partial'] },
+          },
+          orderBy: { demand_amount: 'desc' },
+          take: 6,
+          select: {
+            id: true,
+            demand_amount: true,
+            paid_amount: true,
+            status: true,
+          },
+        });
+        return {
+          ...base,
+          columns: ['Demand ID', 'Due Amount', 'Status'],
+          rows: rows.map((r) => ({
+            'Demand ID': `#TAX-${r.id}`,
+            'Due Amount': `₹${this.short(Number(r.demand_amount) - Number(r.paid_amount))}`,
+            Status: this.pretty(r.status),
+          })),
+          route: '/revenue/property-tax',
+        };
+      }
+
+      case 'licences_expiring_list': {
+        const rows = await this.prisma.tradeLicence.findMany({
+          where: {
+            ...tenantOrOrgWhere,
+            status: 'APPROVED',
+          },
+          orderBy: { valid_until: 'asc' },
+          take: 6,
+          select: {
+            trade_name: true,
+            valid_until: true,
+            status: true,
+          },
+        });
+        return {
+          ...base,
+          columns: ['Establishment', 'Valid Until', 'Status'],
+          rows: rows.map((r) => ({
+            Establishment: r.trade_name,
+            'Valid Until': r.valid_until ? r.valid_until.toISOString().slice(0, 10) : '—',
+            Status: this.pretty(r.status),
+          })),
+          route: '/municipality/trade-licences/renewals',
         };
       }
 

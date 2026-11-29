@@ -1,4 +1,5 @@
 import 'package:ivr_frontend/core/api/api_client.dart';
+import 'package:ivr_frontend/core/models/panchayat_model.dart';
 
 import 'models/rbac_analytics.dart';
 import 'models/rbac_models.dart';
@@ -202,5 +203,28 @@ class RbacRepository {
 
   Future<void> revokeAssignment(int assignmentId) async {
     await _api.delete('$_base/assignments/$assignmentId');
+  }
+
+  Future<List<PanchayatModel>> listTenantBranches({bool forceRefresh = false}) async {
+    final data = await _api.get('/api/tenant/features/branches', forceRefresh: forceRefresh);
+    return (data as List).map((j) => PanchayatModel.fromJson(j)).toList();
+  }
+
+  Future<Map<String, dynamic>> getTenantBranchFeatures(int branchId) async {
+    final data = await _api.get('/api/tenant/features/branches/$branchId', forceRefresh: true);
+    final map = Map<String, dynamic>.from(data as Map);
+    final cfg = map['branch_config'];
+    if (cfg is Map) {
+      return Map<String, dynamic>.from(cfg);
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> updateTenantBranchFeatures(
+    int branchId,
+    Map<String, dynamic> body,
+  ) async {
+    final data = await _api.put('/api/tenant/features/branches/$branchId', data: body);
+    return Map<String, dynamic>.from(data as Map);
   }
 }

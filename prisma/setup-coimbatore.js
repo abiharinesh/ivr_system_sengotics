@@ -484,16 +484,23 @@ async function main() {
       branch_type: 'MUNICIPALITY',
       branch_code: 'MTP-MU',
     });
+    const districtPanchayat = await upsertOrgUnit(prisma, {
+      name: 'Coimbatore District Panchayat',
+      branch_type: 'DISTRICT_PANCHAYAT',
+      branch_code: 'CBE-DP',
+    });
     const karamadaiUnion = await upsertOrgUnit(prisma, {
       name: 'Karamadai Panchayat Union',
       branch_type: 'PANCHAYAT_UNION',
       branch_code: 'KMD-PU',
+      parent_org_unit_id: districtPanchayat.id,
       block: 'Karamadai',
     });
     const pnpUnion = await upsertOrgUnit(prisma, {
       name: 'Periyanaickenpalayam Panchayat Union',
       branch_type: 'PANCHAYAT_UNION',
       branch_code: 'PNP-PU',
+      parent_org_unit_id: districtPanchayat.id,
       block: 'Periyanaickenpalayam',
     });
 

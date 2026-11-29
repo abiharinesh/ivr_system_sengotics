@@ -125,6 +125,10 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   }
 
   Widget _modulesGrid(List<dynamic> screens) {
+    final roleAccent = AppTheme.roleAccent(
+      widget.user?.role,
+      branchName: widget.user?.orgUnitName,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -144,20 +148,31 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             for (final s in screens)
               InkWell(
                 onTap: () => context.go(s.route),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  width: 210,
+                  width: 224,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: AppTheme.bgCard,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppTheme.textMuted.withValues(alpha: 0.22),
-                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.stroke),
+                    boxShadow: AppTheme.softShadow,
                   ),
                   child: Row(
                     children: [
-                      Icon(screenIcon(s.icon), size: 20, color: AppTheme.primary),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: roleAccent.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          screenIcon(s.icon),
+                          size: 18,
+                          color: roleAccent,
+                        ),
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -185,6 +200,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                           ],
                         ),
                       ),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 15,
+                        color: AppTheme.textMuted,
+                      ),
                     ],
                   ),
                 ),
@@ -198,6 +218,10 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   Widget _grid(int columns, double width) {
     const gap = 14.0;
     final cellWidth = (width - gap * (columns - 1)) / columns;
+    final roleAccent = AppTheme.roleAccent(
+      widget.user?.role,
+      branchName: widget.user?.orgUnitName,
+    );
 
     return Wrap(
       spacing: gap,
@@ -209,6 +233,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             height: _heightFor(w),
             child: DashboardWidgetCard(
               data: w,
+              accentColor: roleAccent,
               onOpen: (route) => context.go(route),
             ),
           ),
@@ -250,9 +275,46 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     return 'Good evening';
   }
 
+  String _headerTitle(UserModel? u) {
+    if (widget.previewRole != null) {
+      return 'Previewing ${_pretty(widget.previewRole!)}';
+    }
+    switch (u?.role) {
+      case 'super_admin':
+        return 'Platform Operator — Super Admin';
+      case 'tenant_admin':
+        return 'Welcome, District Collector — Coimbatore';
+      case 'district_panchayat_officer':
+        return 'Coimbatore District Panchayat Officer';
+      case 'municipal_commissioner':
+        return 'Municipal Commissioner — ${u?.orgUnitName ?? 'Municipality'}';
+      case 'block_development_officer':
+        return 'Block Development Officer — ${u?.orgUnitName ?? 'Panchayat Union'}';
+      case 'executive_officer':
+        return 'Executive Officer — ${u?.orgUnitName ?? 'Town Panchayat'}';
+      case 'panchayat_admin':
+      case 'panchayat_secretary':
+        return 'Panchayat Admin — ${u?.orgUnitName ?? 'Village Panchayat'}';
+      default:
+        final name = u?.email.split('@').first.replaceAll('.', ' ') ?? '';
+        return '$_greetingWord${name.isEmpty ? '' : ', $name'}';
+    }
+  }
+
+  String _scopeBadge(UserModel? u) {
+    if (u?.isPlatformAdmin == true) return 'Scope: All Tenants (__system__)';
+    if (u?.orgUnitName != null && u!.orgUnitName!.isNotEmpty) {
+      return 'Scope: ${u.orgUnitName}';
+    }
+    return 'Scope: Urban + Rural (Coimbatore)';
+  }
+
   Widget _greeting() {
     final u = widget.user;
-    final name = u?.email.split('@').first.replaceAll('.', ' ') ?? '';
+    final roleAccent = AppTheme.roleAccent(
+      u?.role,
+      branchName: u?.orgUnitName,
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
@@ -264,36 +326,49 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.previewRole == null
-                      ? '$_greetingWord${name.isEmpty ? '' : ', $name'}'
-                      : 'Previewing ${_pretty(widget.previewRole!)}',
+                  _headerTitle(u),
                   style: TextStyle(
-                    fontSize: 21,
+                    fontSize: 22,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.textPrimary,
+                    letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      _pretty(_data.role),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.primary,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: roleAccent.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: roleAccent.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Text(
+                        _scopeBadge(u),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: roleAccent,
+                        ),
                       ),
                     ),
-                    if (_data.generatedAt != null) ...[
+                    if (_data.generatedAt != null)
                       Text(
-                        '  ·  ',
-                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
+                        'Synced ${DateFormat('d MMM, h:mm a').format(_data.generatedAt!.toLocal())}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textMuted,
+                        ),
                       ),
-                      Text(
-                        'as of ${DateFormat('d MMM, h:mm a').format(_data.generatedAt!.toLocal())}',
-                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
-                      ),
-                    ],
                   ],
                 ),
               ],
@@ -334,16 +409,28 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 ),
               ),
             ),
-          IconButton(
-            tooltip: 'Reload',
+          OutlinedButton.icon(
             onPressed: _loading ? null : _load,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.textPrimary,
+              backgroundColor: AppTheme.bgCard,
+              side: BorderSide(color: AppTheme.stroke),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             icon: _loading
                 ? const SizedBox(
-                    width: 16,
-                    height: 16,
+                    width: 14,
+                    height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.refresh_rounded),
+                : const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text(
+              'Reload',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

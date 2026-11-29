@@ -144,19 +144,23 @@ class _AppScaffoldState extends State<AppScaffold> {
   Widget _buildSidebar(BuildContext context) {
     final authState = context.watch<AuthBloc>().state;
     final user = authState is Authenticated ? authState.user : null;
-    final softwareName = user?.dynamicSoftwareName ?? 'ஊராட்சி குரல்';
-    final tagline = user?.softwareTaglineTa ?? 'GIS & Citizen Portal';
+    final softwareName = user?.dynamicSoftwareName ?? 'Ooratchi Kural';
+    final tagline = user?.softwareTaglineTa ?? 'Tamil Nadu Civic Tiers';
+    final roleAccent = AppTheme.roleAccent(
+      user?.role,
+      branchName: user?.orgUnitName,
+    );
 
     return Container(
-      width: 270,
-      decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        border:       Border(right: BorderSide(color: AppTheme.stroke)),
+      width: 248,
+      decoration: const BoxDecoration(
+        color: AppTheme.sidebarBg,
+        border: Border(right: BorderSide(color: AppTheme.sidebarSurface)),
       ),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
             child: Row(
               children: [
                 if (user?.logoUrl != null && user!.logoUrl!.isNotEmpty)
@@ -164,19 +168,19 @@ class _AppScaffoldState extends State<AppScaffold> {
                     borderRadius: BorderRadius.circular(10),
                     child: Image.network(
                       ApiConfig.fileUrl(user.logoUrl),
-                      height: 38,
-                      width: 38,
+                      height: 36,
+                      width: 36,
                       fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
+                          color: roleAccent,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
                           Icons.account_balance_rounded,
                           color: Colors.white,
-                          size: 22,
+                          size: 20,
                         ),
                       ),
                     ),
@@ -185,13 +189,13 @@ class _AppScaffoldState extends State<AppScaffold> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      gradient: AppTheme.primaryGradient,
+                      color: roleAccent,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.account_balance_rounded,
                       color: Colors.white,
-                      size: 22,
+                      size: 20,
                     ),
                   ),
                 const SizedBox(width: 12),
@@ -201,19 +205,19 @@ class _AppScaffoldState extends State<AppScaffold> {
                     children: [
                       Text(
                         softwareName,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
+                          color: Colors.white,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         user?.orgUnitName ?? tagline,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textMuted,
+                          color: AppTheme.sidebarMuted,
                           fontWeight: FontWeight.w500,
                         ),
                         maxLines: 1,
@@ -225,30 +229,28 @@ class _AppScaffoldState extends State<AppScaffold> {
               ],
             ),
           ),
-          const Divider(height: 1),
-          const SizedBox(height: 8),
-          _navLabel('MAIN MENU'),
+          const Divider(height: 1, color: AppTheme.sidebarSurface),
+          const SizedBox(height: 10),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               children: [
                 ..._getPrimaryNavItems(),
-                const SizedBox(height: 12),
                 ..._buildDynamicSections(),
               ],
             ),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, color: AppTheme.sidebarSurface),
           InkWell(
             onTap: () => context.go('/profile'),
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 18,
-                    backgroundColor: AppTheme.primary,
+                    radius: 17,
+                    backgroundColor: roleAccent,
                     child: Text(
                       widget.user.email.isNotEmpty
                           ? widget.user.email[0].toUpperCase()
@@ -256,6 +258,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
+                        fontSize: 13,
                       ),
                     ),
                   ),
@@ -266,37 +269,29 @@ class _AppScaffoldState extends State<AppScaffold> {
                       children: [
                         Text(
                           widget.user.email,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
-                            color: AppTheme.textPrimary,
+                            color: AppTheme.sidebarText,
                             fontWeight: FontWeight.w500,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
                           widget.user.displayRoleName,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textMuted,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: AppTheme.sidebarMuted,
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: Icon(
-                      Icons.account_circle_outlined,
-                      size: 18,
-                      color: AppTheme.primary,
-                    ),
-                    onPressed: () => context.go('/profile'),
-                    tooltip: 'View Profile',
-                  ),
-                  IconButton(
-                    icon: Icon(
+                    icon: const Icon(
                       Icons.logout_rounded,
                       size: 18,
-                      color: AppTheme.textMuted,
+                      color: AppTheme.sidebarMuted,
                     ),
                     onPressed: widget.onLogout,
                     tooltip: 'Logout',
@@ -484,6 +479,10 @@ class _AppScaffoldState extends State<AppScaffold> {
 
   List<Widget> _navItemsFor(List<NavSpec> specs) {
     final active = _activeRouteFor(_allNavRoutes(), widget.currentRoute);
+    final roleAccent = AppTheme.roleAccent(
+      _user?.role,
+      branchName: _user?.orgUnitName,
+    );
     return specs
         .map((s) => _NavItem(
               icon: s.icon,
@@ -491,6 +490,7 @@ class _AppScaffoldState extends State<AppScaffold> {
               route: s.route,
               isActive: s.route != null && s.route == active,
               currentRoute: widget.currentRoute,
+              accentColor: roleAccent,
             ))
         .toList();
   }
@@ -519,16 +519,16 @@ class _AppScaffoldState extends State<AppScaffold> {
 
   Widget _navLabel(String label) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          label,
-          style:       TextStyle(
-            fontSize: 11,
+          label.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 10.5,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.7,
-            color: AppTheme.textMuted,
+            letterSpacing: 0.8,
+            color: AppTheme.sidebarMuted,
           ),
         ),
       ),
@@ -989,6 +989,7 @@ class _NavItem extends StatelessWidget {
   final String? route;
   final bool isActive;
   final String currentRoute;
+  final Color accentColor;
 
   const _NavItem({
     required this.icon,
@@ -996,6 +997,7 @@ class _NavItem extends StatelessWidget {
     required this.route,
     required this.isActive,
     required this.currentRoute,
+    required this.accentColor,
   });
 
   bool get isEnabled => route != null;
@@ -1003,7 +1005,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(10),
@@ -1013,15 +1015,12 @@ class _NavItem extends StatelessWidget {
             if (!isEnabled) {
               return;
             }
-            // Tapping the sidebar always returns to that section's root.
-            // No-op only when already on the exact root route.
             if (currentRoute == route) {
               if (Scaffold.of(context).isDrawerOpen) {
                 Navigator.of(context).pop();
               }
               return;
             }
-            // Prompt the user to confirm leaving if any screen has unsaved work.
             final canLeave = await NavGuard.instance.confirmLeave(context);
             if (!canLeave) return;
             if (!context.mounted) return;
@@ -1032,44 +1031,37 @@ class _NavItem extends StatelessWidget {
           },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9.5),
             decoration: BoxDecoration(
-              color:
-                  isActive
-                      ? AppTheme.primary.withValues(alpha: 0.1)
-                      : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border:
-                  isActive
-                      ? Border.all(
-                        color: AppTheme.primary.withValues(alpha: 0.2),
-                      )
-                      : null,
+              color: isActive ? accentColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
             ),
             child: Row(
               children: [
                 Icon(
                   icon,
-                  size: 20,
-                  color:
-                      isActive
-                          ? AppTheme.primaryLight
-                          : isEnabled
-                          ? AppTheme.textMuted
-                          : AppTheme.textMuted.withValues(alpha: 0.55),
+                  size: 18,
+                  color: isActive
+                      ? Colors.white
+                      : isEnabled
+                          ? AppTheme.sidebarMuted
+                          : AppTheme.sidebarMuted.withValues(alpha: 0.45),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-                    color:
-                        isActive
-                            ? AppTheme.textPrimary
-                            : isEnabled
-                            ? AppTheme.textSecondary
-                            : AppTheme.textMuted.withValues(alpha: 0.7),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                      color: isActive
+                          ? Colors.white
+                          : isEnabled
+                              ? AppTheme.sidebarText
+                              : AppTheme.sidebarMuted.withValues(alpha: 0.55),
+                    ),
                   ),
                 ),
               ],

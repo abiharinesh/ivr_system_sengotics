@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/models/rbac_models.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/rbac_grants.dart';
+import 'package:ivr_frontend/features/modules/admin/data/models/rbac_models.dart';
+import 'package:ivr_frontend/features/modules/admin/data/rbac_grants.dart';
 
 /// The arithmetic behind the role management console.
 ///

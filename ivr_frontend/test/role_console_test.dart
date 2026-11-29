@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/models/rbac_models.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/models/role_template_models.dart';
-import 'package:ivr_frontend/features/roles/super_admin/data/rbac_repository.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/widgets/create_role_dialog.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/widgets/role_templates_pane.dart';
-import 'package:ivr_frontend/features/roles/super_admin/presentation/widgets/sidebar_preview.dart';
+import 'package:ivr_frontend/features/modules/admin/data/models/rbac_models.dart';
+import 'package:ivr_frontend/features/modules/admin/data/models/role_template_models.dart';
+import 'package:ivr_frontend/features/modules/admin/data/rbac_repository.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/widgets/create_role_dialog.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/widgets/role_templates_pane.dart';
+import 'package:ivr_frontend/features/modules/admin/presentation/widgets/sidebar_preview.dart';
 
 /// The two things the console could not do, and the one it could not show.
 ///

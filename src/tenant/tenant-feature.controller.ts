@@ -35,12 +35,38 @@ export class TenantFeatureController {
   }
 
   private async authorize(req: any): Promise<void> {
-    await this.gate.checkOrThrow({
-      userId: req.user.id,
-      tenantId: this.extractTenantId(req),
-      orgUnitId: req.user.org_unit_id,
-      moduleKey: 'core',
-      permissionCode: 'branches.configure_features',
+    const tenantId = this.extractTenantId(req);
+    const allowedCodes = [
+      'branches.configure_features',
+      'settings.manage',
+      'rbac.manage',
+    ];
+    for (const permissionCode of allowedCodes) {
+      try {
+        await this.gate.checkOrThrow({
+          userId: req.user.id,
+          tenantId,
+          orgUnitId: req.user.org_unit_id,
+          moduleKey: 'core',
+          permissionCode,
+        });
+        return;
+      } catch {
+        // Try next valid capability
+      }
+    }
+    throw new ForbiddenException(
+      'Missing permission to configure branch features',
+    );
+  }
+
+  @Get('branches')
+  async listTenantBranches(@Req() req: any) {
+    await this.authorize(req);
+    const tenantId = this.extractTenantId(req);
+    return this.prisma.orgUnit.findMany({
+      where: { tenant_id: tenantId, is_deleted: false },
+      orderBy: [{ branch_type: 'asc' }, { name: 'asc' }],
     });
   }
 

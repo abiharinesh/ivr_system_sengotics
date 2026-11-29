@@ -72,8 +72,8 @@ class AppTheme {
   static const Color error = Color(0xFFEF4444);
   static const Color info = Color(0xFF0EA5E9);
 
-  // Light Enterprise Palette
-  static Color bgDark = const Color(0xFFF6F8FC);
+  // Light Enterprise Palette (matches Ooratchi Kural UI specs)
+  static Color bgDark = const Color(0xFFF8FAFC);
   static Color bgCard = Colors.white;
   static Color bgSurface = const Color(0xFFF1F5F9);
   static Color bgElevated = const Color(0xFFE2E8F0);
@@ -82,6 +82,38 @@ class AppTheme {
   static Color textPrimary = const Color(0xFF0F172A);
   static Color textSecondary = const Color(0xFF475569);
   static Color textMuted = const Color(0xFF64748B);
+
+  // Dark Sidebar Palette (#0F172A)
+  static const Color sidebarBg = Color(0xFF0F172A);
+  static const Color sidebarSurface = Color(0xFF1E293B);
+  static const Color sidebarText = Color(0xFFE2E8F0);
+  static const Color sidebarMuted = Color(0xFF94A3B8);
+
+  /// Role-specific primary accent matching the 8 Ooratchi Kural dashboards.
+  static Color roleAccent(String? role, {String? branchName}) {
+    switch (role) {
+      case 'super_admin':
+        return const Color(0xFF4338CA); // Indigo
+      case 'tenant_admin':
+        return const Color(0xFF0F766E); // Deep Teal
+      case 'district_panchayat_officer':
+        return const Color(0xFF15803D); // Forest Green
+      case 'municipal_commissioner':
+        final isMtp = (branchName ?? '').toLowerCase().contains('mettupalayam');
+        return isMtp
+            ? const Color(0xFF0E7490) // Deep Cyan (MTP-MU)
+            : const Color(0xFF4338CA); // Royal Indigo (CBE-MC)
+      case 'block_development_officer':
+        return const Color(0xFF059669); // Emerald
+      case 'executive_officer':
+        return const Color(0xFF0D9488); // Teal
+      case 'panchayat_admin':
+      case 'panchayat_secretary':
+        return const Color(0xFF16A34A); // Warm Green
+      default:
+        return primary;
+    }
+  }
 
   static Color get dividerColor => stroke;
 
