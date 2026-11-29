@@ -93,7 +93,7 @@ class _AppViewState extends State<_AppView> {
           child: _MapThemeScope(
             provider: _mapThemeProvider,
             child: MaterialApp.router(
-              title: 'Ooraatchi: Integrated GIS-Map & E-Tendering System',
+              title: 'Makkal Kural — Tamil Nadu Civic Governance & AI Voice Agent',
               debugShowCheckedModeBanner: false,
               theme: lightTheme,
               darkTheme: darkTheme,
