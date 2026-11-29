@@ -41,6 +41,7 @@ class _AppScaffoldState extends State<AppScaffold> {
   late final TextEditingController _topSearchController;
   final GlobalKey _notificationIconKey = GlobalKey();
   final GlobalKey _mailIconKey = GlobalKey();
+  final Set<String> _collapsedGroups = <String>{};
 
   @override
   void initState() {
@@ -587,38 +588,82 @@ class _AppScaffoldState extends State<AppScaffold> {
   /// drift apart and show the same destination twice.
   List<Widget> _getPrimaryNavItems() => const [];
 
-  /// Every group this role can reach, in catalogue order. A header only
-  /// renders when it has items, so a role never sees an empty heading.
+  /// Every group this role can reach, in catalogue order. Collapsible so large
+  /// roles (`tenant_admin`, `municipal_commissioner`) stay clean and scannable.
   List<Widget> _buildDynamicSections() {
     final widgets = <Widget>[];
-    // The server decides, entirely. There are no role-based defaults left to
-    // fall back to — a menu assembled from a hardcoded map is a second opinion
-    // about a question `role_screen_access` already answers, and for the three
-    // field roles that second opinion used to win.
     final sections = RoleNavigationConfig.sectionsFrom(_user?.nav ?? const []);
+    final active = _activeRouteFor(_allNavRoutes(), widget.currentRoute);
+
     for (final section in sections) {
-      widgets.add(_navLabel(section.title));
-      widgets.addAll(_navItemsFor(section.items));
-      widgets.add(const SizedBox(height: 12));
+      final hasActive = section.items.any(
+        (item) => item.route != null && item.route == active,
+      );
+      final isOverview = section.title.toUpperCase() == 'OVERVIEW';
+      final isExpanded =
+          isOverview || hasActive || !_collapsedGroups.contains(section.title);
+
+      widgets.add(
+        _navLabel(
+          section.title,
+          collapsible: !isOverview,
+          isExpanded: isExpanded,
+          onToggle: isOverview
+              ? null
+              : () => setState(() {
+                    if (_collapsedGroups.contains(section.title)) {
+                      _collapsedGroups.remove(section.title);
+                    } else {
+                      _collapsedGroups.add(section.title);
+                    }
+                  }),
+        ),
+      );
+      if (isExpanded) {
+        widgets.addAll(_navItemsFor(section.items));
+      }
+      widgets.add(const SizedBox(height: 8));
     }
     return widgets;
   }
 
-  Widget _navLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-            color: AppTheme.sidebarMuted,
+  Widget _navLabel(
+    String label, {
+    bool collapsible = false,
+    bool isExpanded = true,
+    VoidCallback? onToggle,
+  }) {
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: AppTheme.sidebarMuted,
+              ),
+            ),
           ),
-        ),
+          if (collapsible)
+            Icon(
+              isExpanded
+                  ? Icons.keyboard_arrow_down_rounded
+                  : Icons.keyboard_arrow_right_rounded,
+              size: 15,
+              color: AppTheme.sidebarMuted,
+            ),
+        ],
       ),
+    );
+    if (!collapsible || onToggle == null) return content;
+    return InkWell(
+      onTap: onToggle,
+      borderRadius: BorderRadius.circular(6),
+      child: content,
     );
   }
 

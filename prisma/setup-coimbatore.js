@@ -323,8 +323,89 @@ async function ensureTenantAdminTemplate(prisma) {
   }
 }
 
+const ROLE_SCREEN_KEYS = {
+  tenant_admin: [
+    'home', 'complaints', 'citizen_portal', 'ivr',
+    'property_tax', 'trade_licences', 'markets', 'asset_rental', 'ad_campaigns', 'penalties',
+    'building_permits', 'vital_events', 'certificates',
+    'poles', 'water_supply', 'solid_waste', 'public_health', 'inspections', 'zones',
+    'tenders', 'contractors', 'documents',
+    'field_workforce', 'insights', 'audit_logs',
+    'users', 'roles', 'settings',
+  ],
+  district_panchayat_officer: [
+    'home', 'complaints', 'ivr',
+    'poles', 'water_supply', 'inspections',
+    'tenders', 'contractors',
+    'field_workforce', 'insights',
+  ],
+  municipal_commissioner: [
+    'home', 'complaints', 'citizen_portal', 'ivr',
+    'property_tax', 'trade_licences', 'markets', 'asset_rental', 'ad_campaigns', 'penalties',
+    'building_permits', 'vital_events', 'certificates',
+    'poles', 'water_supply', 'solid_waste', 'public_health', 'zones',
+    'tenders', 'contractors', 'field_workforce', 'insights',
+  ],
+  block_development_officer: [
+    'home', 'complaints', 'ivr',
+    'poles', 'water_supply', 'inspections',
+    'property_tax', 'certificates',
+    'tenders', 'contractors',
+    'field_workforce', 'insights',
+  ],
+  executive_officer: [
+    'home', 'complaints', 'ivr',
+    'poles', 'water_supply', 'solid_waste',
+    'property_tax', 'trade_licences', 'markets',
+    'building_permits', 'certificates',
+    'field_workforce',
+  ],
+  panchayat_admin: [
+    'home', 'complaints', 'ivr',
+    'poles', 'water_supply',
+    'property_tax', 'certificates',
+    'field_workforce',
+  ],
+  panchayat_secretary: [
+    'home', 'complaints', 'ivr',
+    'poles', 'water_supply',
+    'property_tax', 'certificates',
+    'field_workforce',
+  ],
+};
+
+const SUPER_ADMIN_SCREEN_KEYS = [
+  'home', 'tenants', 'branches', 'admin_management', 'exotel_management',
+  'roles', 'audit_logs', 'settings',
+];
+
+async function syncRoleScreens(prisma, roleId, screenKeys, screenIdByKey) {
+  const ids = screenKeys.map((k) => screenIdByKey.get(k)).filter(Boolean);
+  await prisma.roleScreenAccess.deleteMany({ where: { role_id: roleId } });
+  if (ids.length > 0) {
+    await prisma.roleScreenAccess.createMany({
+      data: ids.map((screen_id) => ({ role_id: roleId, screen_id, can_view: true })),
+      skipDuplicates: true,
+    });
+  }
+}
+
 async function provisionCoimbatoreRoles(prisma) {
   await ensureTenantAdminTemplate(prisma);
+
+  const allScreens = await prisma.appScreen.findMany({
+    where: { is_active: true },
+    select: { id: true, key: true },
+  });
+  const screenIdByKey = new Map(allScreens.map((s) => [s.key, s.id]));
+
+  const superRole = await prisma.role.findFirst({
+    where: { tenant_id: '__system__', is_super_admin: true },
+    select: { id: true },
+  });
+  if (superRole) {
+    await syncRoleScreens(prisma, superRole.id, SUPER_ADMIN_SCREEN_KEYS, screenIdByKey);
+  }
 
   const templates = await prisma.role.findMany({
     where: { tenant_id: '__system__', is_active: true, is_super_admin: false },
@@ -364,7 +445,9 @@ async function provisionCoimbatoreRoles(prisma) {
         skipDuplicates: true,
       });
     }
-    if (tpl.screen_access.length > 0) {
+    if (ROLE_SCREEN_KEYS[tpl.name]) {
+      await syncRoleScreens(prisma, role.id, ROLE_SCREEN_KEYS[tpl.name], screenIdByKey);
+    } else if (tpl.screen_access.length > 0) {
       await prisma.roleScreenAccess.createMany({
         data: tpl.screen_access.map((sa) => ({
           role_id: role.id,
