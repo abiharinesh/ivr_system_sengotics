@@ -480,62 +480,97 @@ class _AppScaffoldState extends State<AppScaffold> {
 
   Widget _buildDrawer(BuildContext context) {
     final authState = context.watch<AuthBloc>().state;
-    final user = authState is Authenticated ? authState.user : null;
-    final softwareName = user?.dynamicSoftwareName ?? 'ஊராட்சி குரல்';
+    final user = authState is Authenticated ? authState.user : widget.user;
+    final rawName = user.dynamicSoftwareName;
+    final softwareName = (rawName.isEmpty || rawName.contains('ஊராட்சி') || rawName == 'Ooratchi Kural')
+        ? 'Makkal Kural'
+        : rawName;
+    final roleAccent = AppTheme.roleAccent(
+      user.role,
+      branchName: user.orgUnitName,
+    );
 
     return Drawer(
+      backgroundColor: AppTheme.sidebarBg,
       child: Column(
         children: [
-          DrawerHeader(
-            decoration: const BoxDecoration(gradient: AppTheme.primaryGradient),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 28, 18, 16),
+            child: Row(
               children: [
-                if (user?.logoUrl != null && user!.logoUrl!.isNotEmpty)
+                if (user.logoUrl != null && user.logoUrl!.isNotEmpty)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: Image.network(
                       ApiConfig.fileUrl(user.logoUrl),
-                      height: 40,
-                      width: 40,
+                      height: 36,
+                      width: 36,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.phone_in_talk_rounded,
-                        color: Colors.white,
-                        size: 36,
+                      errorBuilder: (_, __, ___) => Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: roleAccent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                       ),
                     ),
                   )
                 else
-                  const Icon(
-                    Icons.phone_in_talk_rounded,
-                    color: Colors.white,
-                    size: 36,
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: roleAccent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
-                const SizedBox(height: 8),
-                Text(
-                  softwareName,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        softwareName,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        user.orgUnitName ?? widget.user.email,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.sidebarMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  user?.orgUnitName ?? widget.user.email,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
               ],
             ),
           ),
+          const Divider(height: 1, color: AppTheme.sidebarSurface),
+          const SizedBox(height: 10),
           Expanded(
             child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               children: [
                 ..._getPrimaryNavItems(),
-                const SizedBox(height: 12),
                 ..._buildDynamicSections(),
               ],
             ),
