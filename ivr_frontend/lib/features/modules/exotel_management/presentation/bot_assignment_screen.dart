@@ -281,7 +281,7 @@ class _BotAssignmentScreenState extends State<BotAssignmentScreen> {
     return ListScreenShell(
       title: 'Exotel Bot Assignments',
       subtitle:
-          'Map AI voicebots and phone numbers to local bodies so incoming IVR interactions are handled correctly.',
+          'Map AI Voice Agents and phone numbers to local bodies so incoming calls are handled correctly.',
       countLabel: '${filtered.length} assignments',
       action: Row(
         mainAxisSize: MainAxisSize.min,

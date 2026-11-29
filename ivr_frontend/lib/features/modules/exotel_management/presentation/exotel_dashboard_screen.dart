@@ -245,7 +245,7 @@ class _ExotelDashboardScreenState extends State<ExotelDashboardScreen> {
                 iconColor: AppTheme.accent,
                 iconBg: AppTheme.accent.withValues(alpha: 0.1),
                 trendWidget: Text(
-                  'Virtual IVR lines',
+                  'AI Voice Agent lines',
                   style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                 ),
               ),

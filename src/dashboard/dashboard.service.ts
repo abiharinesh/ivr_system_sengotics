@@ -905,7 +905,7 @@ export class DashboardService {
         return {
           ...base,
           value,
-          caption: 'Configured IVR channels',
+          caption: 'Configured AI Voice Agent channels',
           tone: 'good',
           route: '/admin/exotel',
         };
@@ -951,7 +951,7 @@ export class DashboardService {
         return {
           ...base,
           series: [
-            { label: 'Complaints & IVR', value: countOn('complaint_mgmt') },
+            { label: 'Complaints & AI Voice Agent', value: countOn('complaint_mgmt') },
             { label: 'Street Lights', value: countOn('street_light_mgmt') },
             { label: 'Water Supply', value: countOn('water_supply_mgmt') },
             { label: 'Property Tax', value: countOn('market_mgmt') },
@@ -1086,7 +1086,7 @@ export class DashboardService {
           rows: items.map((c) => ({
             Ticket: `#CMP-${c.id}`,
             Category: this.pretty(c.category ?? 'General'),
-            Channel: c.voice_call_id ? 'Voice IVR' : 'Portal',
+            Channel: c.voice_call_id ? 'AI Voice Agent' : 'Portal',
             Priority: this.pretty(c.urgency_level ?? 'medium'),
             Status: this.pretty(c.status ?? 'pending'),
           })),

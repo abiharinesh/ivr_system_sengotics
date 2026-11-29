@@ -95,7 +95,7 @@ const SCREENS = [
   // Citizen services
   { key: 'complaints',     route: '/complaints',     group_key: G.CITIZEN, label_en: 'Complaints',       label_ta: 'புகார்கள்',        icon: 'report_problem_rounded', module: 'complaint_mgmt', permission_code: 'complaints.read' },
   { key: 'citizen_portal', route: '/citizen-portal', group_key: G.CITIZEN, label_en: 'Citizen Portal',   label_ta: 'குடிமக்கள் வலைவாசல்', icon: 'campaign_outlined',      module: 'complaint_mgmt', permission_code: 'complaints.read' },
-  { key: 'ivr',            route: '/voice-ivr',      group_key: G.CITIZEN, label_en: 'Voice IVR',        label_ta: 'குரல் & IVR',       icon: 'call_rounded',           module: 'ivr_system',     permission_code: 'complaints.read' },
+  { key: 'ivr',            route: '/voice-ivr',      group_key: G.CITIZEN, label_en: 'AI Voice Agent',   label_ta: 'AI குரல் முகவர்',   icon: 'call_rounded',           module: 'ivr_system',     permission_code: 'complaints.read' },
   { key: 'search',         route: '/search',         group_key: G.CITIZEN, label_en: 'Search',           label_ta: 'தேடல்',             icon: 'manage_search_rounded',  module: 'core',           permission_code: null },
 
   // Public works

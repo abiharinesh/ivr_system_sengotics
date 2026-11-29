@@ -16,8 +16,8 @@ class IvrOperationsHub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ModuleHubScaffold(
-      title: 'Voice & IVR',
-      subtitle: 'Recorded citizen calls and the IVR interaction log',
+      title: 'AI Voice Agent',
+      subtitle: 'Recorded citizen calls and AI Voice Agent interaction logs',
       initialIndex: initialIndex,
       tabs: [
         HubTab(
@@ -27,7 +27,7 @@ class IvrOperationsHub extends StatelessWidget {
         ),
         HubTab(
           icon: Icons.receipt_long_rounded,
-          label: 'IVR logs',
+          label: 'Interaction logs',
           builder: (_) => const IvrLogsScreen(),
         ),
       ],

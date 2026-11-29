@@ -196,7 +196,7 @@ class _IvrLogsScreenState extends State<IvrLogsScreen> {
         title: _problemsOnly ? 'Nothing needs a look' : 'No calls logged yet',
         detail: _problemsOnly
             ? 'Every call reached the end of its flow.'
-            : 'Calls appear here as the IVR handles them.',
+            : 'Calls appear here as the AI Voice Agent handles them.',
       );
     }
 
