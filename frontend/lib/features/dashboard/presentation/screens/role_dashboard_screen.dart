@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:makkal_kural/config/app_theme.dart';
+import 'package:makkal_kural/core/api/api_client.dart';
 import 'package:makkal_kural/core/models/user_model.dart';
 import 'package:makkal_kural/core/navigation/screen_icons.dart';
 import 'package:makkal_kural/core/widgets/app_loading_state.dart';
@@ -36,24 +39,49 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   RoleDashboardData _data = RoleDashboardData.empty;
   bool _loading = true;
   String? _error;
+  Timer? _liveTimer;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    // Stale-while-revalidate: paint cached data immediately (0ms), then
+    // silently fetch live data from the server + poll every 30s.
+    if (widget.previewRole == null) {
+      final cached = ApiClient.instance.getCached('/api/dashboard');
+      if (cached is Map) {
+        _data = RoleDashboardData.fromJson(Map<String, dynamic>.from(cached));
+        _loading = false;
+      }
+    }
+    _load(forceRefresh: true, silent: !_data.isEmpty);
+    _liveTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && !_loading) {
+        _load(forceRefresh: true, silent: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(RoleDashboardScreen old) {
     super.didUpdateWidget(old);
-    if (widget.previewRole != old.previewRole) _load();
+    if (widget.previewRole != old.previewRole) {
+      _load(forceRefresh: true);
+    }
   }
 
-  Future<void> _load({bool forceRefresh = false}) async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool forceRefresh = false, bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final d = widget.previewRole == null
           ? await _repo.mine(forceRefresh: forceRefresh)
@@ -62,11 +90,12 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       setState(() {
         _data = d;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        if (_data.isEmpty) _error = e.toString();
         _loading = false;
       });
     }
