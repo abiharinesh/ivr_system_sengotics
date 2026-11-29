@@ -61,10 +61,11 @@ const SYSTEM_TENANT = '__system__';
 // ── Groups, matching RoleNavigationConfig ───────────────────────────────────
 const G = {
   OVERVIEW: 'OVERVIEW',
+  PLATFORM: 'PLATFORM',
   CITIZEN: 'CITIZEN SERVICES',
-  REVENUE: 'REVENUE',
-  REGULATORY: 'REGULATORY SERVICES',
   WORKS: 'PUBLIC WORKS',
+  REVENUE: 'REVENUE',
+  REGULATORY: 'REGULATORY',
   PROCUREMENT: 'PROCUREMENT',
   WORKFORCE: 'WORKFORCE',
   INSIGHTS: 'INSIGHTS',
@@ -85,57 +86,58 @@ const SCREENS = [
   // Overview
   { key: 'home', route: '/dashboard', group_key: G.OVERVIEW, label_en: 'Dashboard', label_ta: 'கட்டுப்பாட்டு பலகை', icon: 'dashboard_rounded', module: 'core', permission_code: null },
 
+  // Platform (Super Admin only)
+  { key: 'tenants',           route: '/admin/tenants', group_key: G.PLATFORM, label_en: 'Tenants',          label_ta: 'வாடிக்கையாளர்கள்', icon: 'corporate_fare_rounded',    module: 'core',       permission_code: 'tenants.manage',  is_platform_only: true },
+  { key: 'branches',          route: '/panchayats',    group_key: G.PLATFORM, label_en: 'Org Units',        label_ta: 'கிளைகள்',          icon: 'account_balance_rounded',   module: 'core',       permission_code: 'branches.manage', is_platform_only: true },
+  { key: 'admin_management',  route: '/admin/admins',  group_key: G.PLATFORM, label_en: 'Admin Management', label_ta: 'நிர்வாக மேலாண்மை', icon: 'manage_accounts_rounded',   module: 'core',       permission_code: 'admins.manage',   is_platform_only: true },
+  { key: 'exotel_management', route: '/admin/exotel',  group_key: G.PLATFORM, label_en: 'Exotel Numbers',   label_ta: 'எக்சோடெல் எண்கள்',  icon: 'record_voice_over_rounded', module: 'ivr_system', permission_code: 'exotel.manage',   is_platform_only: true },
+
   // Citizen services
   { key: 'complaints',     route: '/complaints',     group_key: G.CITIZEN, label_en: 'Complaints',       label_ta: 'புகார்கள்',        icon: 'report_problem_rounded', module: 'complaint_mgmt', permission_code: 'complaints.read' },
-  { key: 'citizen_portal', route: '/citizen-portal', group_key: G.CITIZEN, label_en: 'Citizen portal',   label_ta: 'குடிமக்கள் வலைவாசல்', icon: 'campaign_outlined',      module: 'complaint_mgmt', permission_code: 'complaints.read' },
-  { key: 'ivr',            route: '/voice-ivr',      group_key: G.CITIZEN, label_en: 'Voice & IVR',      label_ta: 'குரல் & IVR',       icon: 'call_rounded',           module: 'ivr_system',     permission_code: 'complaints.read' },
-  { key: 'search',         route: '/search',         group_key: G.CITIZEN, label_en: 'Universal search', label_ta: 'தேடல்',             icon: 'manage_search_rounded',  module: 'core',           permission_code: null },
-
-  // Revenue
-  { key: 'property_tax',     route: '/revenue/property-tax',                   group_key: G.REVENUE, label_en: 'Property tax',        label_ta: 'சொத்து வரி',        icon: 'currency_rupee_rounded', module: 'property_tax',    permission_code: 'property_tax.read' },
-  { key: 'trade_licences',   route: '/municipality/trade-licences',            group_key: G.REVENUE, label_en: 'Trade licences',      label_ta: 'வணிக உரிமங்கள்',     icon: 'storefront_outlined',    module: 'trade_licence',   permission_code: 'trade_licences.read' },
-  { key: 'licence_renewals', route: '/municipality/trade-licences/renewals',   group_key: G.REVENUE, label_en: 'Licence renewals',    label_ta: 'உரிம புதுப்பித்தல்',  icon: 'autorenew_rounded',      module: 'trade_licence',   permission_code: 'trade_licences.write' },
-  { key: 'markets',          route: '/revenue/markets',                        group_key: G.REVENUE, label_en: 'Market stall fees',   label_ta: 'சந்தை கட்டணம்',      icon: 'storefront_rounded',     module: 'market_mgmt',     permission_code: 'markets.read' },
-  { key: 'asset_rental',     route: '/revenue/assets',                         group_key: G.REVENUE, label_en: 'Asset rental',        label_ta: 'சொத்து வாடகை',       icon: 'domain_rounded',         module: 'asset_booking',   permission_code: 'asset_booking.read' },
-  { key: 'ad_campaigns',     route: '/revenue/ads',                            group_key: G.REVENUE, label_en: 'Ad campaigns',        label_ta: 'விளம்பரங்கள்',        icon: 'ad_units_rounded',       module: 'ad_campaign',     permission_code: 'ad_campaigns.read' },
-  { key: 'penalties',        route: '/revenue/penalties',                      group_key: G.REVENUE, label_en: 'Technician penalties',label_ta: 'அபராதங்கள்',         icon: 'warning_rounded',        module: 'penalty_mgmt',    permission_code: 'penalties.read' },
-
-  // Regulatory services
-  { key: 'building_permits', route: '/municipality/building-permits', group_key: G.REGULATORY, label_en: 'Building permits',       label_ta: 'கட்டட அனுமதி',        icon: 'home_work_outlined',  module: 'building_permit', permission_code: 'building_permits.read' },
-  { key: 'vital_events',     route: '/municipality/vital-events',     group_key: G.REGULATORY, label_en: 'Birth & death register', label_ta: 'பிறப்பு இறப்பு பதிவு', icon: 'menu_book_outlined',  module: 'birth_death_reg', permission_code: 'vital_events.read' },
-  { key: 'certificates',     route: '/revenue/certificates',          group_key: G.REGULATORY, label_en: 'Certificate requests',   label_ta: 'சான்றிதழ் கோரிக்கை',   icon: 'task_rounded',        module: 'certificate_mgmt', permission_code: 'certificates.read' },
+  { key: 'citizen_portal', route: '/citizen-portal', group_key: G.CITIZEN, label_en: 'Citizen Portal',   label_ta: 'குடிமக்கள் வலைவாசல்', icon: 'campaign_outlined',      module: 'complaint_mgmt', permission_code: 'complaints.read' },
+  { key: 'ivr',            route: '/voice-ivr',      group_key: G.CITIZEN, label_en: 'Voice IVR',        label_ta: 'குரல் & IVR',       icon: 'call_rounded',           module: 'ivr_system',     permission_code: 'complaints.read' },
+  { key: 'search',         route: '/search',         group_key: G.CITIZEN, label_en: 'Search',           label_ta: 'தேடல்',             icon: 'manage_search_rounded',  module: 'core',           permission_code: null },
 
   // Public works
-  { key: 'poles',        route: '/poles',                     group_key: G.WORKS, label_en: 'Street lighting',   label_ta: 'தெருவிளக்கு',      icon: 'alt_route_rounded',      module: 'street_light_mgmt', permission_code: 'street_lights.read' },
-  { key: 'water_supply', route: '/water',                     group_key: G.WORKS, label_en: 'Water supply',      label_ta: 'குடிநீர் வழங்கல்',  icon: 'water_drop_rounded',     module: 'water_supply_mgmt', permission_code: 'water_supply.read' },
-  { key: 'solid_waste',  route: '/municipality/solid-waste',  group_key: G.WORKS, label_en: 'Solid waste',       label_ta: 'திடக்கழிவு',        icon: 'delete_outline_rounded', module: 'solid_waste_mgmt',  permission_code: 'solid_waste.read' },
-  { key: 'public_health',route: '/municipality/health',       group_key: G.WORKS, label_en: 'Public health',     label_ta: 'பொது சுகாதாரம்',    icon: 'medical_services_rounded', module: 'public_health',   permission_code: 'public_health.read' },
-  { key: 'inspections',  route: '/inspections',               group_key: G.WORKS, label_en: 'Field inspections', label_ta: 'கள ஆய்வு',          icon: 'checklist_rtl_rounded',  module: 'core',              permission_code: 'inspections.read' },
-  { key: 'zones',        route: '/zone-management',           group_key: G.WORKS, label_en: 'Zones & GIS',       label_ta: 'மண்டலங்கள்',        icon: 'map_rounded',            module: 'zone_management',   permission_code: 'zones.read' },
+  { key: 'poles',        route: '/poles',                     group_key: G.WORKS, label_en: 'Street Lights',     label_ta: 'தெருவிளக்கு',      icon: 'alt_route_rounded',        module: 'street_light_mgmt', permission_code: 'street_lights.read' },
+  { key: 'water_supply', route: '/water',                     group_key: G.WORKS, label_en: 'Water Supply',      label_ta: 'குடிநீர் வழங்கல்',  icon: 'water_drop_rounded',       module: 'water_supply_mgmt', permission_code: 'water_supply.read' },
+  { key: 'solid_waste',  route: '/municipality/solid-waste',  group_key: G.WORKS, label_en: 'Solid Waste',       label_ta: 'திடக்கழிவு',        icon: 'delete_outline_rounded',   module: 'solid_waste_mgmt',  permission_code: 'solid_waste.read' },
+  { key: 'public_health',route: '/municipality/health',       group_key: G.WORKS, label_en: 'Public Health',     label_ta: 'பொது சுகாதாரம்',    icon: 'medical_services_rounded', module: 'public_health',     permission_code: 'public_health.read' },
+  { key: 'inspections',  route: '/inspections',               group_key: G.WORKS, label_en: 'Field Inspections', label_ta: 'கள ஆய்வு',          icon: 'checklist_rtl_rounded',    module: 'core',              permission_code: 'inspections.read' },
+  { key: 'zones',        route: '/zone-management',           group_key: G.WORKS, label_en: 'Zone Management',   label_ta: 'மண்டலங்கள்',        icon: 'map_rounded',              module: 'zone_management',   permission_code: 'zones.read' },
+
+  // Revenue
+  { key: 'property_tax',     route: '/revenue/property-tax',                   group_key: G.REVENUE, label_en: 'Property Tax',     label_ta: 'சொத்து வரி',        icon: 'currency_rupee_rounded', module: 'property_tax',    permission_code: 'property_tax.read' },
+  { key: 'trade_licences',   route: '/municipality/trade-licences',            group_key: G.REVENUE, label_en: 'Trade Licences',   label_ta: 'வணிக உரிமங்கள்',     icon: 'storefront_outlined',    module: 'trade_licence',   permission_code: 'trade_licences.read' },
+  { key: 'licence_renewals', route: '/municipality/trade-licences/renewals',   group_key: G.REVENUE, label_en: 'Licence Renewals', label_ta: 'உரிம புதுப்பித்தல்',  icon: 'autorenew_rounded',      module: 'trade_licence',   permission_code: 'trade_licences.write' },
+  { key: 'markets',          route: '/revenue/markets',                        group_key: G.REVENUE, label_en: 'Weekly Markets',   label_ta: 'சந்தை கட்டணம்',      icon: 'storefront_rounded',     module: 'market_mgmt',     permission_code: 'markets.read' },
+  { key: 'asset_rental',     route: '/revenue/assets',                         group_key: G.REVENUE, label_en: 'Asset Rental',     label_ta: 'சொத்து வாடகை',       icon: 'domain_rounded',         module: 'asset_booking',   permission_code: 'asset_booking.read' },
+  { key: 'ad_campaigns',     route: '/revenue/ads',                            group_key: G.REVENUE, label_en: 'Ad Campaigns',     label_ta: 'விளம்பரங்கள்',        icon: 'ad_units_rounded',       module: 'ad_campaign',     permission_code: 'ad_campaigns.read' },
+  { key: 'penalties',        route: '/revenue/penalties',                      group_key: G.REVENUE, label_en: 'Penalties',        label_ta: 'அபராதங்கள்',         icon: 'warning_rounded',        module: 'penalty_mgmt',    permission_code: 'penalties.read' },
+
+  // Regulatory
+  { key: 'building_permits', route: '/municipality/building-permits', group_key: G.REGULATORY, label_en: 'Building Permits', label_ta: 'கட்டட அனுமதி',        icon: 'home_work_outlined',  module: 'building_permit',  permission_code: 'building_permits.read' },
+  { key: 'vital_events',     route: '/municipality/vital-events',     group_key: G.REGULATORY, label_en: 'Vital Events',     label_ta: 'பிறப்பு இறப்பு பதிவு', icon: 'menu_book_outlined',  module: 'birth_death_reg',  permission_code: 'vital_events.read' },
+  { key: 'certificates',     route: '/revenue/certificates',          group_key: G.REGULATORY, label_en: 'Certificates',     label_ta: 'சான்றிதழ் கோரிக்கை',   icon: 'task_rounded',        module: 'certificate_mgmt', permission_code: 'certificates.read' },
 
   // Procurement
-  { key: 'tenders',       route: '/tenders',               group_key: G.PROCUREMENT, label_en: 'Tenders',        label_ta: 'டெண்டர்கள்',      icon: 'assignment_rounded',      module: 'tender_mgmt', permission_code: 'tenders.read' },
-  { key: 'vendor_portal', route: '/tenders/vendor-portal', group_key: G.PROCUREMENT, label_en: 'Bidding portal', label_ta: 'ஏல வலைவாசல்',     icon: 'gavel_rounded',           module: 'tender_mgmt', permission_code: 'tenders.read' },
-  { key: 'contractors',   route: '/contractors',           group_key: G.PROCUREMENT, label_en: 'Contractors',    label_ta: 'ஒப்பந்ததாரர்கள்',  icon: 'engineering_outlined',    module: 'tender_mgmt', permission_code: 'contractors.read' },
-  { key: 'documents',     route: '/documents',             group_key: G.PROCUREMENT, label_en: 'Documents',      label_ta: 'ஆவணங்கள்',        icon: 'folder_rounded',          module: 'core',        permission_code: 'documents.read' },
+  { key: 'tenders',       route: '/tenders',               group_key: G.PROCUREMENT, label_en: 'Tenders',       label_ta: 'டெண்டர்கள்',      icon: 'assignment_rounded',   module: 'tender_mgmt', permission_code: 'tenders.read' },
+  { key: 'vendor_portal', route: '/tenders/vendor-portal', group_key: G.PROCUREMENT, label_en: 'Vendor Portal', label_ta: 'ஏல வலைவாசல்',     icon: 'gavel_rounded',        module: 'tender_mgmt', permission_code: 'tenders.read' },
+  { key: 'contractors',   route: '/contractors',           group_key: G.PROCUREMENT, label_en: 'Contractors',   label_ta: 'ஒப்பந்ததாரர்கள்',  icon: 'engineering_outlined', module: 'tender_mgmt', permission_code: 'contractors.read' },
+  { key: 'documents',     route: '/documents',             group_key: G.PROCUREMENT, label_en: 'Documents',     label_ta: 'ஆவணங்கள்',        icon: 'folder_rounded',       module: 'core',        permission_code: 'documents.read' },
 
   // Workforce
-  { key: 'field_workforce',  route: '/workforce',                  group_key: G.WORKFORCE, label_en: 'Field workforce',   label_ta: 'கள பணியாளர்கள்',  icon: 'engineering_rounded',      module: 'core', permission_code: 'employees.read' },
-  { key: 'employees',        route: '/admin/employees',            group_key: G.WORKFORCE, label_en: 'Employee directory',label_ta: 'பணியாளர் பட்டியல்', icon: 'badge_rounded',            module: 'core', permission_code: 'employees.read' },
+  { key: 'field_workforce',  route: '/workforce',       group_key: G.WORKFORCE, label_en: 'Field Workforce',    label_ta: 'கள பணியாளர்கள்',  icon: 'engineering_rounded', module: 'core', permission_code: 'employees.read' },
+  { key: 'employees',        route: '/admin/employees', group_key: G.WORKFORCE, label_en: 'Employee Directory', label_ta: 'பணியாளர் பட்டியல்', icon: 'badge_rounded',       module: 'core', permission_code: 'employees.read' },
 
   // Insights
-  { key: 'insights',   route: '/insights',            group_key: G.INSIGHTS, label_en: 'Reports & analytics', label_ta: 'அறிக்கைகள்',   icon: 'insights_rounded',             module: 'core', permission_code: 'reports.read' },
-  { key: 'audit_logs', route: '/admin/audit-logs',    group_key: G.INSIGHTS, label_en: 'Audit log',           label_ta: 'தணிக்கை பதிவு',  icon: 'history_edu_rounded',         module: 'core', permission_code: 'audit.read' },
+  { key: 'insights',   route: '/insights',         group_key: G.INSIGHTS, label_en: 'Insights',   label_ta: 'அறிக்கைகள்',   icon: 'insights_rounded',    module: 'core', permission_code: 'reports.read' },
+  { key: 'audit_logs', route: '/admin/audit-logs', group_key: G.INSIGHTS, label_en: 'Audit Logs', label_ta: 'தணிக்கை பதிவு',  icon: 'history_edu_rounded', module: 'core', permission_code: 'audit.read' },
 
-  // Administration — platform-only screens are marked so a branch role is
-  // never offered them in the console.
-  { key: 'settings', route: '/settings',           group_key: G.ADMIN, label_en: 'Settings',           label_ta: 'அமைப்புகள்',      icon: 'settings_rounded',              module: 'core', permission_code: 'settings.manage' },
-  { key: 'tenants',  route: '/admin/tenants',      group_key: G.ADMIN, label_en: 'Tenants (clients)',  label_ta: 'வாடிக்கையாளர்கள்', icon: 'corporate_fare_rounded',        module: 'core', permission_code: 'tenants.manage', is_platform_only: true },
-  { key: 'branches', route: '/panchayats',         group_key: G.ADMIN, label_en: 'Branches & branding',label_ta: 'கிளைகள்',         icon: 'account_balance_rounded',       module: 'core', permission_code: 'branches.manage', is_platform_only: true },
-  { key: 'admin_management', route: '/admin/admins', group_key: G.ADMIN, label_en: 'Admin RBAC', label_ta: 'நிர்வாக மேலாண்மை', icon: 'manage_accounts_rounded', module: 'core', permission_code: 'admins.manage', is_platform_only: true },
-  { key: 'exotel_management', route: '/admin/exotel', group_key: G.ADMIN, label_en: 'Exotel Voicebots', label_ta: 'எக்சோடெல் வாய்ஸ்பாட்', icon: 'record_voice_over_rounded', module: 'ivr_system', permission_code: 'exotel.manage', is_platform_only: true },
-  { key: 'users',    route: '/users',              group_key: G.ADMIN, label_en: 'User accounts',      label_ta: 'பயனர் கணக்குகள்',  icon: 'people_rounded',                module: 'core', permission_code: 'users.manage' },
-  { key: 'roles',    route: '/superadmin/roles',   group_key: G.ADMIN, label_en: 'Roles & permissions',label_ta: 'பணி & அனுமதிகள்',  icon: 'admin_panel_settings_rounded',  module: 'core', permission_code: 'rbac.manage' },
+  // Administration
+  { key: 'users',    route: '/users',            group_key: G.ADMIN, label_en: 'Users',               label_ta: 'பயனர் கணக்குகள்', icon: 'people_rounded',               module: 'core', permission_code: 'users.manage' },
+  { key: 'roles',    route: '/superadmin/roles', group_key: G.ADMIN, label_en: 'Roles & Permissions', label_ta: 'பணி & அனுமதிகள்', icon: 'admin_panel_settings_rounded', module: 'core', permission_code: 'rbac.manage' },
+  { key: 'settings', route: '/settings',         group_key: G.ADMIN, label_en: 'Settings',            label_ta: 'அமைப்புகள்',     icon: 'settings_rounded',             module: 'core', permission_code: 'settings.manage' },
 
   // ── Field worker shells ──────────────────────────────────────────────────
   //
