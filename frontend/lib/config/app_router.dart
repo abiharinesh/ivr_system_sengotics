@@ -1017,7 +1017,7 @@ String _getTitle(String location) {
       if (location.startsWith('/tenders/') || location.startsWith('/superadmin/tenders/')) return 'Tender detail';
       if (location.startsWith('/agent/poles/')) return 'Pole detail';
       if (location.startsWith('/electrician/jobs/') || location.startsWith('/plumber/jobs/')) return 'Complaint';
-      return 'Ooraatchi';
+      return 'Makkal Kural';
   }
 }
 
