@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:makkal_kural/config/app_theme.dart';
 import 'package:makkal_kural/core/models/user_model.dart';
 import 'package:makkal_kural/core/navigation/screen_icons.dart';
+import 'package:makkal_kural/core/widgets/app_loading_state.dart';
 import 'package:makkal_kural/features/dashboard/data/dashboard_models.dart';
 import 'package:makkal_kural/features/dashboard/data/dashboard_repository.dart';
 import 'package:makkal_kural/features/dashboard/presentation/widgets/dashboard_widget_card.dart';
@@ -48,14 +49,14 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     if (widget.previewRole != old.previewRole) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final d = widget.previewRole == null
-          ? await _repo.mine()
+          ? await _repo.mine(forceRefresh: forceRefresh)
           : await _repo.preview(widget.previewRole!);
       if (!mounted) return;
       setState(() {
@@ -76,7 +77,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     return Scaffold(
       backgroundColor: AppTheme.bgDark,
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => _load(forceRefresh: true),
         child: _body(),
       ),
     );
@@ -84,7 +85,13 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
 
   Widget _body() {
     if (_loading && _data.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: AppLoadingState(
+          style: AppLoadingStyle.dashboard,
+          message: 'Loading dashboard...',
+        ),
+      );
     }
     if (_error != null && _data.isEmpty) return _errorState();
 
@@ -408,7 +415,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               ),
             ),
           OutlinedButton.icon(
-            onPressed: _loading ? null : _load,
+            onPressed: _loading ? null : () => _load(forceRefresh: true),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.textPrimary,
               backgroundColor: AppTheme.bgCard,

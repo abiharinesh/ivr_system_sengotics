@@ -12,7 +12,7 @@ class DashboardRepository {
   static const String _base = '/api/dashboard';
 
   /// The signed-in user's own dashboard, computed server-side.
-  Future<RoleDashboardData> mine({bool forceRefresh = true}) async {
+  Future<RoleDashboardData> mine({bool forceRefresh = false}) async {
     final data = await _api.get(_base, forceRefresh: forceRefresh);
     return RoleDashboardData.fromJson(Map<String, dynamic>.from(data as Map));
   }

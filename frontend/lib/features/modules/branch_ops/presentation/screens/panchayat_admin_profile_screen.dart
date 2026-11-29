@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:makkal_kural/config/app_theme.dart';
 import 'package:makkal_kural/config/api_config.dart';
 import 'package:makkal_kural/core/api/api_client.dart';
+import 'package:makkal_kural/core/widgets/app_loading_state.dart';
 import 'package:makkal_kural/core/models/user_model.dart';
 import 'package:makkal_kural/features/auth/bloc/auth_bloc.dart';
 import 'package:makkal_kural/features/auth/bloc/auth_event.dart';
@@ -482,10 +483,11 @@ class _PanchayatAdminProfileScreenState extends State<PanchayatAdminProfileScree
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(48.0),
-          child: CircularProgressIndicator(),
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: AppLoadingState(
+          style: AppLoadingStyle.detail,
+          message: 'Loading profile...',
         ),
       );
     }
