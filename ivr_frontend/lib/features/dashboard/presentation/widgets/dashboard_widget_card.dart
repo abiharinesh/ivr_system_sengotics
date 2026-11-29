@@ -117,23 +117,47 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
   // ── Header ─────────────────────────────────────────────────────────────────
 
   Widget _header(bool tappable) {
+    final isMetric = data.widgetType == 'kpi' || data.widgetType == 'counter';
+    if (isMetric) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              data.title.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                letterSpacing: 0.6,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textMuted,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: _accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(_iconFor(data.dataSource), size: 16, color: _accent),
+          ),
+        ],
+      );
+    }
+
     return Row(
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                _accent.withValues(alpha: 0.16),
-                _accent.withValues(alpha: 0.07),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(11),
+            color: _accent.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(_iconFor(data.dataSource), size: 19, color: _accent),
+          child: Icon(_iconFor(data.dataSource), size: 18, color: _accent),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -142,21 +166,21 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               height: 1.25,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textSecondary,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
             ),
           ),
         ),
         if (tappable)
           AnimatedOpacity(
             duration: AppTheme.durationFast,
-            opacity: _hovered ? 1 : 0.35,
+            opacity: _hovered ? 1 : 0.4,
             child: Icon(
               Icons.arrow_outward_rounded,
               size: 15,
-              color: _hovered ? AppTheme.primary : AppTheme.textMuted,
+              color: _hovered ? _roleAccent : AppTheme.textMuted,
             ),
           ),
       ],
@@ -204,19 +228,32 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
     final v = data.value;
     if (v == null) return '—';
     final prefix = data.code == 'tax_collected' ? '₹' : '';
+    final suffix = (data.code == 'sla_compliance' ||
+            data.code == 'collection_progress')
+        ? '%'
+        : data.code == 'resolution_time'
+            ? ' hrs'
+            : '';
     if (v is int || v == v.roundToDouble()) {
-      return '$prefix${NumberFormat.decimalPattern('en_IN').format(v.round())}';
+      return '$prefix${NumberFormat.decimalPattern('en_IN').format(v.round())}$suffix';
     }
-    return '$prefix${v.toStringAsFixed(1)}';
+    return '$prefix${v.toStringAsFixed(1)}$suffix';
   }
 
   Widget _counter() {
+    final toneLabel = switch (data.tone) {
+      WidgetTone.good => 'On Track',
+      WidgetTone.warn => 'Attention',
+      WidgetTone.bad => 'Critical',
+      WidgetTone.neutral => null,
+    };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Flexible(
               child: FittedBox(
@@ -225,22 +262,34 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
                 child: Text(
                   _formattedValue,
                   style: TextStyle(
-                    fontSize: 32,
-                    height: 1,
-                    letterSpacing: -0.8,
+                    fontSize: 28,
+                    height: 1.05,
+                    letterSpacing: -0.7,
                     fontWeight: FontWeight.w800,
-                    color: data.tone == WidgetTone.neutral
-                        ? AppTheme.textPrimary
-                        : _accent,
+                    color: AppTheme.textPrimary,
                   ),
                 ),
               ),
             ),
             if (data.delta != null && data.delta != 0) ...[
-              const SizedBox(width: 9),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: _deltaChip(data.delta!),
+              const SizedBox(width: 8),
+              _deltaChip(data.delta!),
+            ] else if (toneLabel != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  toneLabel,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: _accent,
+                  ),
+                ),
               ),
             ],
           ],
@@ -249,15 +298,28 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
           const SizedBox(height: 8),
           Text(
             data.caption!,
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
-              height: 1.35,
+              fontSize: 11.5,
               color: AppTheme.textMuted,
             ),
           ),
         ],
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: data.tone == WidgetTone.good
+                ? 0.92
+                : data.tone == WidgetTone.bad
+                    ? 0.35
+                    : 0.65,
+            minHeight: 3,
+            backgroundColor: AppTheme.bgSurface,
+            valueColor: AlwaysStoppedAnimation<Color>(_accent),
+          ),
+        ),
       ],
     );
   }
@@ -294,68 +356,9 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
     );
   }
 
-  // ── KPI gauge ──────────────────────────────────────────────────────────────
+  // ── KPI card (matches Ooratchi Kural enterprise KPI layout) ───────────────
 
-  Widget _kpi() {
-    final v = data.value;
-    // A satisfaction score out of 5 is not a percentage; only gauge what is.
-    final isPct =
-        v != null && v >= 0 && v <= 100 && data.code != 'citizen_satisfaction';
-    if (!isPct) return _counter();
-
-    return Row(
-      children: [
-        SizedBox(
-          width: 84,
-          height: 84,
-          child: TweenAnimationBuilder<double>(
-            duration: const Duration(milliseconds: 650),
-            curve: Curves.easeOutCubic,
-            tween: Tween(begin: 0, end: (v / 100).clamp(0.0, 1.0)),
-            builder: (context, t, _) => CustomPaint(
-              painter: _GaugePainter(value: t, color: _accent),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${(t * 100).round()}',
-                      style: TextStyle(
-                        fontSize: 21,
-                        height: 1,
-                        letterSpacing: -0.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      '%',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Text(
-            data.caption ?? '',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: AppTheme.textMuted,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _kpi() => _counter();
 
   // ── Bar chart ──────────────────────────────────────────────────────────────
 
@@ -959,57 +962,6 @@ class _DashboardWidgetCardState extends State<DashboardWidgetCard> {
 }
 
 // ── Painters ─────────────────────────────────────────────────────────────────
-
-/// A ring gauge with a rounded, gradient sweep.
-class _GaugePainter extends CustomPainter {
-  _GaugePainter({required this.value, required this.color});
-
-  final double value;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.115;
-    final rect = Rect.fromLTWH(
-      stroke / 2,
-      stroke / 2,
-      size.width - stroke,
-      size.height - stroke,
-    );
-
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      math.pi * 2,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = AppTheme.bgSurface,
-    );
-
-    if (value <= 0) return;
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      math.pi * 2 * value,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..shader = SweepGradient(
-          startAngle: -math.pi / 2,
-          endAngle: math.pi * 1.5,
-          colors: [color.withValues(alpha: 0.5), color],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _GaugePainter old) =>
-      old.value != value || old.color != color;
-}
 
 /// Plots points in their own lat/lng space, with a margin so markers near the
 /// edge are not clipped. Each marker gets a soft halo so a dense cluster reads

@@ -144,8 +144,13 @@ class _AppScaffoldState extends State<AppScaffold> {
   Widget _buildSidebar(BuildContext context) {
     final authState = context.watch<AuthBloc>().state;
     final user = authState is Authenticated ? authState.user : null;
-    final softwareName = user?.dynamicSoftwareName ?? 'Ooratchi Kural';
-    final tagline = user?.softwareTaglineTa ?? 'Tamil Nadu Civic Tiers';
+    final rawName = user?.dynamicSoftwareName ?? '';
+    final softwareName = (rawName.isEmpty || rawName.contains('ஊராட்சி'))
+        ? 'Ooratchi Kural'
+        : rawName;
+    final tagline = user?.isPlatformAdmin == true
+        ? 'Platform Operator (__system__)'
+        : (user?.orgUnitName ?? 'Coimbatore District');
     final roleAccent = AppTheme.roleAccent(
       user?.role,
       branchName: user?.orgUnitName,
@@ -306,82 +311,164 @@ class _AppScaffoldState extends State<AppScaffold> {
   }
 
   Widget _buildTopBar(BuildContext context) {
+    final user = _user;
+    final roleAccent = AppTheme.roleAccent(
+      user?.role,
+      branchName: user?.orgUnitName,
+    );
+    final breadcrumb = user?.isPlatformAdmin == true
+        ? 'System Root  >  Sengotics Platform Console  >  Super Admin'
+        : 'Tamil Nadu  >  Coimbatore District  >  ${user?.orgUnitName ?? user?.displayRoleName ?? 'Dashboard'}';
+
     return Container(
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: AppTheme.bgCard,
-        border:       Border(bottom: BorderSide(color: AppTheme.stroke)),
+        border: Border(bottom: BorderSide(color: AppTheme.stroke)),
       ),
       child: Row(
         children: [
           Expanded(
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 420),
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppTheme.bgSurface,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: TextField(
-                controller: _topSearchController,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _handleTopSearch(context),
-                decoration:       InputDecoration(
-                  border: InputBorder.none,
-                  hintText: 'Search complaints, poles or users...',
-                  hintStyle: TextStyle(fontSize: 13, color: AppTheme.textMuted),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppTheme.textMuted,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    breadcrumb,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.textMuted,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accent.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppTheme.accent.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: AppTheme.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Live',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 220,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppTheme.bgSurface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: AppTheme.stroke),
+            ),
+            child: TextField(
+              controller: _topSearchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _handleTopSearch(context),
+              style: const TextStyle(fontSize: 12.5),
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                hintText: 'Quick search...',
+                hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  size: 16,
+                  color: AppTheme.textMuted,
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
               ),
             ),
           ),
-          const SizedBox(width: 16),
-          SizedBox(
-            height: 42,
-            child: ElevatedButton.icon(
-              onPressed: widget.user.hasPermission('complaints.write')
-                  ? () => _handleNewComplaint(context)
-                  : null,
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('New Complaint'),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           IconButton(
             key: _notificationIconKey,
-            onPressed:
-                () => _openActivityCenter(
-                  context,
-                  initialTab: 0,
-                  anchorKey: _notificationIconKey,
-                ),
-            icon: const Icon(Icons.notifications_none_rounded),
+            onPressed: () => _openActivityCenter(
+              context,
+              initialTab: 0,
+              anchorKey: _notificationIconKey,
+            ),
+            icon: const Icon(Icons.notifications_none_rounded, size: 20),
             color: AppTheme.textMuted,
             tooltip: 'Notifications',
           ),
           IconButton(
             key: _mailIconKey,
-            onPressed:
-                () => _openActivityCenter(
-                  context,
-                  initialTab: 1,
-                  anchorKey: _mailIconKey,
-                ),
-            icon: const Icon(Icons.mail_outline_rounded),
+            onPressed: () => _openActivityCenter(
+              context,
+              initialTab: 1,
+              anchorKey: _mailIconKey,
+            ),
+            icon: const Icon(Icons.mail_outline_rounded, size: 19),
             color: AppTheme.textMuted,
-            tooltip: 'Mail',
+            tooltip: 'Messages',
+          ),
+          const SizedBox(width: 6),
+          InkWell(
+            onTap: () => context.go('/profile'),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+              decoration: BoxDecoration(
+                color: AppTheme.bgSurface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.stroke),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 13,
+                    backgroundColor: roleAccent,
+                    child: Text(
+                      widget.user.email.isNotEmpty
+                          ? widget.user.email[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    widget.user.displayRoleName,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -554,6 +641,7 @@ class _AppScaffoldState extends State<AppScaffold> {
     context.go(term.isEmpty ? route : '$route?q=${Uri.encodeComponent(term)}');
   }
 
+  // ignore: unused_element
   void _handleNewComplaint(BuildContext context) {
     if (widget.user.hasPermission('complaints.write')) {
       _openNewComplaintFlow(context);

@@ -102,13 +102,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             sliver: SliverLayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.crossAxisExtent;
-                final columns = width < 620
+                final columns = width < 600
                     ? 1
-                    : width < 1000
+                    : width < 920
                         ? 2
-                        : width < 1400
-                            ? 3
-                            : 4;
+                        : 4;
                 return SliverToBoxAdapter(
                   child: _grid(columns, width),
                 );
@@ -258,12 +256,12 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   /// figure above the plot, so the two want different heights even though both
   /// arrive as `bar_chart`.
   double _heightFor(DashboardWidgetData w) => switch (w.widgetType) {
-        'map' => 310,
+        'map' => 300,
         'table' => 300,
-        'bar_chart' => w.series.length > 12 ? 236 : 258,
-        'pie_chart' => 232,
-        'kpi' => 172,
-        _ => 158,
+        'bar_chart' => 256,
+        'pie_chart' => 256,
+        'kpi' => 148,
+        _ => 148,
       };
 
   // ── Chrome ─────────────────────────────────────────────────────────────────
