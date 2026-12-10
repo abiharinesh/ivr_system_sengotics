@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:makkal_kural/core/widgets/module_hub_scaffold.dart';
+import 'package:makkal_kural/features/modules/voice_agent/presentation/exotel_webhook_tab.dart';
 import 'package:makkal_kural/features/modules/voice_agent/presentation/voice_agent_logs_screen.dart';
 import 'package:makkal_kural/features/modules/voice_agent/presentation/voice_calls_screen.dart';
 
@@ -29,6 +30,11 @@ class IvrOperationsHub extends StatelessWidget {
           icon: Icons.receipt_long_rounded,
           label: 'Interaction logs',
           builder: (_) => const IvrLogsScreen(),
+        ),
+        HubTab(
+          icon: Icons.webhook_rounded,
+          label: 'Exotel webhooks',
+          builder: (_) => const ExotelWebhookTab(),
         ),
       ],
     );

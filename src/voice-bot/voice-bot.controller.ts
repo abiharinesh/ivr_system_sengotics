@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Logger, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { randomUUID } from 'crypto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { VoiceBotService } from './voice-bot.service';
 
 /**
@@ -113,6 +114,8 @@ export class VoiceBotController {
       caller_phone?: string;
       complaint_id?: string;
       service_type?: string;
+      branch_code?: string;
+      org_unit_id?: number | string;
     },
     @Res() res: Response,
   ) {
@@ -139,6 +142,8 @@ export class VoiceBotController {
       caller_phone?: string;
       complaint_id?: string;
       service_type?: string;
+      branch_code?: string;
+      org_unit_id?: number | string;
     },
     @Res() res: Response,
   ) {
@@ -167,6 +172,8 @@ export class VoiceBotController {
       pole_id?: string;
       ward_number?: number | string;
       area_name?: string;
+      branch_code?: string;
+      org_unit_id?: number | string;
     },
     @Res() res: Response,
   ) {
@@ -193,6 +200,8 @@ export class VoiceBotController {
       pole_id?: string;
       ward_number?: number | string;
       area_name?: string;
+      branch_code?: string;
+      org_unit_id?: number | string;
     },
     @Res() res: Response,
   ) {
@@ -239,9 +248,18 @@ export class VoiceBotController {
   async handleWebhookPost(@Body() body: any, @Res() res: Response) {
     try {
       this.logger.log(`[BOT-WEBHOOK] Webhook received: ${JSON.stringify(body).slice(0, 200)}...`);
-      await this.voiceBotService.handleBotSessionEnd(body);
+      const result = await this.voiceBotService.handleBotWebhook(body);
+      const method = String(body?.session_state || body?.method || 'session_start');
       return res.status(200).json(
-        exotelWebhookResponse('session_start', { session_constants: {} }, { message: 'Webhook received' }),
+        exotelWebhookResponse(
+          method,
+          {
+            session_constants: result.sessionConstants ?? {},
+            session_state: result.sessionState,
+            ...(result.transferContext ? { transfer_context: result.transferContext } : {}),
+          },
+          { message: 'Webhook received' },
+        ),
       );
     } catch (err) {
       this.logger.error(`[BOT-WEBHOOK] Webhook error: ${(err as Error).message}`);
@@ -254,5 +272,29 @@ export class VoiceBotController {
     return res.status(200).json(
       exotelWebhookResponse('session_start', { session_constants: {} }, { message: 'Webhook endpoint active' }),
     );
+  }
+
+  // ── Voice Agent Tab: Webhook & Interaction Visualization ───────────────────
+
+  @UseGuards(JwtAuthGuard)
+  @Get('interactions')
+  async handleListInteractions(
+    @Req() req: any,
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('take') take?: string,
+    @Query('org_unit_id') orgUnitId?: string,
+    @Res() res?: Response,
+  ) {
+    const result = await this.voiceBotService.listBotInteractions(
+      {
+        status,
+        search,
+        take: take ? Number(take) : undefined,
+        org_unit_id: orgUnitId ? Number(orgUnitId) : undefined,
+      },
+      req.user,
+    );
+    return res!.status(200).json(result);
   }
 }

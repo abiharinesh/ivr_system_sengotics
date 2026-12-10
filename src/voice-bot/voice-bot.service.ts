@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { WhatsAppService } from '../whatsapp/whatsapp.service';
 
 const LANDMARK_DICT: Record<string, string[]> = {
   'ரயில்வே': ['railway', 'station'],
@@ -30,7 +31,10 @@ const LANDMARK_DICT: Record<string, string[]> = {
 export class VoiceBotService {
   private readonly logger = new Logger(VoiceBotService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly whatsAppService?: WhatsAppService,
+  ) {}
 
   private normalizeServiceType(rawService = '', rawDesc = ''): string {
     const combinedText = `${rawService.toLowerCase()} ${rawDesc.toLowerCase()}`;
@@ -63,6 +67,8 @@ export class VoiceBotService {
     branch_code?: string;
     ivr_number?: string;
     call_to?: string;
+    landing_number?: string;
+    bot_id?: string;
     pole_id?: string;
   }) {
     if (data.org_unit_id != null) {
@@ -82,7 +88,7 @@ export class VoiceBotService {
       if (unit) return unit;
     }
 
-    const ivrTarget = (data.ivr_number || data.call_to || '').trim();
+    const ivrTarget = (data.ivr_number || data.call_to || data.landing_number || '').trim();
     if (ivrTarget) {
       const unit = await this.prisma.orgUnit.findFirst({
         where: { ivr_number: ivrTarget, is_active: true, is_deleted: false },
@@ -98,6 +104,20 @@ export class VoiceBotService {
         });
         if (assignedUnit) return assignedUnit;
       }
+    }
+
+    if (data.bot_id) {
+      const cleanBotId = String(data.bot_id).trim();
+      const assignment = await this.prisma.exotelBotAssignment.findFirst({
+        where: {
+          is_active: true,
+          bot: { bot_id: cleanBotId, is_active: true },
+          org_unit: { is_active: true, is_deleted: false },
+        },
+        include: { org_unit: true },
+        orderBy: { created_at: 'desc' },
+      });
+      if (assignment?.org_unit) return assignment.org_unit;
     }
 
     if (data.pole_id) {
@@ -267,6 +287,53 @@ export class VoiceBotService {
       `[BOT-TOOL] Created complaint #${complaint.id} (${formattedId}) org_unit=${orgUnitId} status=${status}`,
     );
 
+    // 1. Instant WhatsApp confirmation receipt (non-blocking)
+    if (callerPhoneStr && this.whatsAppService) {
+      const digits = callerPhoneStr.replace(/\D/g, '');
+      const e164 = digits.length === 10 ? `91${digits}` : digits;
+      if (e164.length >= 10) {
+        const orgLabel = orgUnit?.name || 'Sengotics Civic Helpline';
+        const wardLabel = resolvedWardNumber ? `Ward ${resolvedWardNumber}` : 'Location recorded';
+        const msg =
+          `வணக்கம்! உங்கள் புகார் பதிவு செய்யப்பட்டது.\n` +
+          `Complaint ID: ${formattedId}\n` +
+          `Category: ${serviceType} (${wardLabel})\n` +
+          `Office: ${orgLabel}\n` +
+          `Thank you for contacting ${orgLabel}.`;
+        this.whatsAppService.sendText(e164, msg).catch((err) => {
+          this.logger.warn(`[BOT-TOOL] WhatsApp receipt failed for #${formattedId}: ${(err as Error).message}`);
+        });
+      }
+    }
+
+    // 2. Critical safety escalation notification (live wire, sparking, burst pipe)
+    if (isCritical && orgUnit) {
+      this.logger.warn(`[BOT-ESCALATION] Critical complaint #${formattedId} in ${orgUnit.name}`);
+      this.prisma.notification
+        .create({
+          data: {
+            tenant_id: orgUnit.tenant_id || String(orgUnit.id),
+            recipient_user_id: assignment?.userId ?? null,
+            recipient_phone: orgUnit.contact_phone ?? null,
+            template_code: 'CRITICAL_VOICEBOT_COMPLAINT',
+            channel: 'in_app',
+            variables: {
+              complaint_id: formattedId,
+              service_type: serviceType,
+              ward_number: resolvedWardNumber,
+              caller_phone: callerPhoneStr,
+              org_unit_name: orgUnit.name,
+            },
+            rendered_body: `CRITICAL ${serviceType} complaint #${formattedId} reported in ${orgUnit.name}${resolvedWardNumber ? ` (Ward ${resolvedWardNumber})` : ''}.`,
+            status: 'sent',
+            sent_at: new Date(),
+          },
+        })
+        .catch((err) => {
+          this.logger.warn(`[BOT-ESCALATION] Notification insert failed: ${(err as Error).message}`);
+        });
+    }
+
     return {
       success: true,
       complaint_id: formattedId,
@@ -283,6 +350,8 @@ export class VoiceBotService {
     caller_phone?: string;
     complaint_id?: string | number;
     service_type?: string;
+    branch_code?: string;
+    org_unit_id?: number | string;
   }): Promise<{
     success: boolean;
     total_complaints: number;
@@ -326,24 +395,32 @@ export class VoiceBotService {
         });
       }
 
+      const orgUnit = await this.resolveOrgUnitForBot(data);
       const records = await this.prisma.complaint.findMany({
-        where: whereConditions.length > 0 ? { OR: whereConditions } : {},
+        where: {
+          ...(orgUnit ? { org_unit_id: orgUnit.id } : {}),
+          ...(whereConditions.length > 0 ? { OR: whereConditions } : {}),
+        },
         orderBy: { created_at: 'desc' },
         take: 5,
         include: {
           ward: { select: { ward_number: true, name_en: true, name_ta: true } },
+          org_unit: { select: { branch_code: true, name: true } },
         },
       });
 
-      const complaintsList = records.map((c) => ({
-        complaint_id: `MTP-${c.id}`,
-        service_type: c.complaint_type || 'general',
-        status: c.status || 'pending',
-        ward_number: c.ward?.ward_number ?? c.ward_number ?? null,
-        description: c.description || 'No description provided',
-        created_date: c.created_at.toISOString().split('T')[0],
-        is_resolved: c.status?.toLowerCase() === 'resolved' || c.status?.toLowerCase() === 'closed',
-      }));
+      const complaintsList = records.map((c) => {
+        const prefix = c.org_unit?.branch_code || 'CMP';
+        return {
+          complaint_id: `${prefix}-${c.id}`,
+          service_type: c.complaint_type || 'general',
+          status: c.status || 'pending',
+          ward_number: c.ward?.ward_number ?? c.ward_number ?? null,
+          description: c.description || 'No description provided',
+          created_date: c.created_at.toISOString().split('T')[0],
+          is_resolved: c.status?.toLowerCase() === 'resolved' || c.status?.toLowerCase() === 'closed',
+        };
+      });
 
       const count = complaintsList.length;
       let message = 'No existing complaints found for this caller/ID.';
@@ -381,6 +458,8 @@ export class VoiceBotService {
     pole_id?: string;
     ward_number?: number | string;
     area_name?: string;
+    branch_code?: string;
+    org_unit_id?: number | string;
   }): Promise<{
     success: boolean;
     found: boolean;
@@ -408,6 +487,9 @@ export class VoiceBotService {
     this.logger.log(`[BOT-TOOL] Infrastructure lookup: ${JSON.stringify(data)}`);
 
     try {
+      const orgUnit = await this.resolveOrgUnitForBot(data);
+      const orgFilter = orgUnit ? { org_unit_id: orgUnit.id } : {};
+
       let poleResult: any = null;
       let wardResult: any = null;
 
@@ -415,6 +497,7 @@ export class VoiceBotService {
         const cleanPole = String(data.pole_id).trim();
         const pole = await this.prisma.electricPole.findFirst({
           where: {
+            ...orgFilter,
             OR: [
               { keypad_id: cleanPole },
               { pole_number: { contains: cleanPole, mode: 'insensitive' } },
@@ -447,7 +530,9 @@ export class VoiceBotService {
       if (data.ward_number) {
         const wardNum = parseInt(String(data.ward_number).replace(/\D/g, ''), 10);
         if (!isNaN(wardNum)) {
-          wardRecord = await this.prisma.ward.findFirst({ where: { ward_number: wardNum } });
+          wardRecord = await this.prisma.ward.findFirst({
+            where: { ...orgFilter, ward_number: wardNum },
+          });
           if (wardRecord) {
             wardResult = {
               ward_number: wardRecord.ward_number,
@@ -470,7 +555,7 @@ export class VoiceBotService {
         });
 
         const dbPoles = await this.prisma.electricPole.findMany({
-          where: wardRecord ? { ward_id: wardRecord.id } : {},
+          where: wardRecord ? { ward_id: wardRecord.id } : orgFilter,
           include: {
             ward: { select: { ward_number: true, name_en: true, name_ta: true } },
           },
@@ -532,6 +617,7 @@ export class VoiceBotService {
           const area = String(data.area_name).trim();
           const ward = await this.prisma.ward.findFirst({
             where: {
+              ...orgFilter,
               OR: [
                 { name_en: { contains: area, mode: 'insensitive' } },
                 { name_ta: { contains: area, mode: 'insensitive' } },
@@ -558,7 +644,8 @@ export class VoiceBotService {
           candidatePoles.length > 0
             ? ` Poles in this ward: ${candidatePoles.map((p) => `${p.pole_number} (${p.landmarks?.[0] || 'active'})`).join(', ')}.`
             : '';
-        msg = `Ward ${wardResult.ward_number} (${wardResult.name_en || ''}) is verified in Mettupalayam Municipality.${poleListStr}`;
+        const orgLabel = orgUnit?.name || 'Municipality';
+        msg = `Ward ${wardResult.ward_number} (${wardResult.name_en || ''}) is verified in ${orgLabel}.${poleListStr}`;
       }
 
       return {
@@ -587,9 +674,31 @@ export class VoiceBotService {
   }
 
   async handleBotSessionEnd(payload: any): Promise<{ success: boolean }> {
+    return this.handleBotWebhook(payload, true);
+  }
+
+  async handleBotWebhook(
+    payload: any,
+    forceFinal = false,
+  ): Promise<{
+    success: boolean;
+    sessionState?: string;
+    sessionConstants?: Record<string, string>;
+    transferContext?: Record<string, any>;
+  }> {
     this.logger.log(`[BOT-WEBHOOK] Payload received: ${JSON.stringify(payload).slice(0, 500)}`);
 
     try {
+      const sessionStateRaw = String(
+        payload?.session_state || payload?.event || payload?.method || (forceFinal ? 'session_end' : ''),
+      ).trim();
+      const triggerReason = payload?.trigger_reason ? String(payload.trigger_reason).trim() : null;
+      const isFinalEvent =
+        forceFinal ||
+        sessionStateRaw === 'session_end' ||
+        sessionStateRaw === 'session_ended' ||
+        (!sessionStateRaw && !triggerReason);
+
       const findRecordingUrl = (obj: any): string | null => {
         if (!obj) return null;
         if (typeof obj === 'string') {
@@ -693,18 +802,35 @@ export class VoiceBotService {
         return '';
       };
 
+      const sessionId = payload.session_id || payload.sessionId || null;
+      const conversationId = payload.conversation_id || payload.conversationId || null;
       const callSid =
         payload.call_sid ||
         payload.CallSid ||
-        payload.session_id ||
-        payload.sessionId ||
+        payload.external_id ||
+        sessionId ||
         payload.call_id ||
         payload.id ||
         `BOT-${Date.now()}`;
 
       const recordingUrl = findRecordingUrl(payload);
       const rawTranscript = extractTranscript(payload);
-      const summaryParts = ['service_type', 'issue_description', 'ward_number', 'pole_id', 'caller_phone', 'caller_number', 'call_status', 'status', 'duration', 'summary']
+      const summaryParts = [
+        'session_state',
+        'trigger_reason',
+        'service_type',
+        'issue_description',
+        'ward_number',
+        'pole_id',
+        'caller_phone',
+        'caller_number',
+        'contact_uri',
+        'landing_number',
+        'call_status',
+        'status',
+        'duration',
+        'summary',
+      ]
         .filter((k) => payload[k] != null && String(payload[k]).trim())
         .map((k) => `${k}: ${String(payload[k]).trim()}`);
       const transcriptText =
@@ -714,26 +840,148 @@ export class VoiceBotService {
       const callerPhone =
         payload.caller_phone ||
         payload.caller_number ||
+        payload.contact_uri ||
         payload.phone ||
         payload.From ||
         payload.CallFrom ||
         payload.caller ||
         null;
 
-      const voiceCall = await this.prisma.voiceCall.create({
-        data: {
-          call_sid: String(callSid),
-          audio_url: recordingUrl,
-          transcript: transcriptText,
-          transcript_english: payload.summary || payload.english_summary || null,
-          ai_extracted_json: payload,
-          processing_status: 'completed',
-          confidence_score: 1.0,
-        },
+      const landingNumber = payload.landing_number || payload.call_to || payload.To || null;
+      const interactionId = payload.interaction_id || sessionId || conversationId || payload.id || callSid;
+      const botId = payload.bot_id ? String(payload.bot_id) : null;
+
+      const orgUnit = await this.resolveOrgUnitForBot({
+        org_unit_id: payload.org_unit_id,
+        branch_code: payload.branch_code,
+        landing_number: landingNumber ? String(landingNumber) : undefined,
+        bot_id: botId ?? undefined,
       });
 
-      const interactionId = payload.interaction_id || payload.session_id || payload.id || callSid;
+      const sessionConstants: Record<string, string> = orgUnit
+        ? {
+            org_unit_id: String(orgUnit.id),
+            branch_code: orgUnit.branch_code || '',
+            org_name: orgUnit.name,
+          }
+        : {};
+
+      // Proactive caller context: check recent open complaint for this caller
+      let latestOpenComplaintId: string | null = null;
+      if (callerPhone) {
+        const last10Digits = String(callerPhone).replace(/\D/g, '').slice(-10);
+        if (last10Digits) {
+          const openComplaint = await this.prisma.complaint
+            .findFirst({
+              where: {
+                ...(orgUnit ? { org_unit_id: orgUnit.id } : {}),
+                guest_phone: { contains: last10Digits },
+                status: { in: ['pending', 'assigned', 'in_progress'] },
+                created_at: { gte: new Date(Date.now() - 14 * 86400000) },
+              },
+              orderBy: { created_at: 'desc' },
+              include: {
+                ward: { select: { ward_number: true } },
+                org_unit: { select: { branch_code: true } },
+              },
+            })
+            .catch(() => null);
+
+          if (openComplaint) {
+            const pfx = openComplaint.org_unit?.branch_code || orgUnit?.branch_code || 'CMP';
+            latestOpenComplaintId = `${pfx}-${openComplaint.id}`;
+            sessionConstants.open_complaint_id = latestOpenComplaintId;
+            sessionConstants.open_complaint_service = openComplaint.complaint_type || 'general';
+            sessionConstants.open_complaint_status = openComplaint.status || 'pending';
+            if (openComplaint.ward?.ward_number != null) {
+              sessionConstants.open_complaint_ward = String(openComplaint.ward.ward_number);
+            }
+          }
+        }
+      }
+
+      const detectedIntent = payload.intent || payload.detected_intent || payload.service_type || null;
+      const queryStatus =
+        payload.query_status ||
+        payload.resolution_status ||
+        payload.insights?.query_status ||
+        (payload.resolved === true ? 'resolved' : payload.resolved === false ? 'unresolved' : null);
+      const unresolvedCategory =
+        payload.unresolved_category ||
+        payload.unresolved_reason ||
+        payload.insights?.unresolved_category ||
+        null;
+
+      const transferContext =
+        triggerReason === 'pre-agent-transfer'
+          ? {
+              org_unit_name: orgUnit?.name ?? null,
+              branch_code: orgUnit?.branch_code ?? null,
+              office_phone: orgUnit?.contact_phone ?? null,
+              caller_phone: callerPhone,
+              latest_open_complaint_id: latestOpenComplaintId,
+              detected_intent: detectedIntent,
+              transcript_preview: transcriptText.slice(0, 500),
+            }
+          : undefined;
+
+      const webhookStatus =
+        triggerReason === 'pre-agent-transfer'
+          ? 'pre_agent_transfer'
+          : sessionStateRaw || payload.status || (isFinalEvent ? 'completed' : 'session_in_progress');
+
+      const enrichedMetadata = {
+        ...payload,
+        _webhook_meta: {
+          session_id: sessionId,
+          conversation_id: conversationId,
+          external_id: payload.external_id || callSid,
+          landing_number: landingNumber,
+          contact_uri: callerPhone,
+          org_unit_id: orgUnit?.id ?? null,
+          branch_code: orgUnit?.branch_code ?? null,
+          org_unit_name: orgUnit?.name ?? null,
+          session_state: sessionStateRaw || (isFinalEvent ? 'session_end' : 'session_in_progress'),
+          trigger_reason: triggerReason,
+          start_time: payload.start_time || payload.started_at || null,
+          end_time: payload.end_time || payload.ended_at || null,
+          intent: detectedIntent,
+          entities: payload.entities || payload.slots || null,
+          query_status: queryStatus,
+          unresolved_category: unresolvedCategory,
+          open_complaint_id: latestOpenComplaintId,
+          received_at: new Date().toISOString(),
+        },
+      };
+
       if (interactionId) {
+        const existingInteraction = await this.prisma.exotelInteraction
+          .findUnique({
+            where: { interaction_id: String(interactionId) },
+            select: { metadata: true },
+          })
+          .catch(() => null);
+
+        const prevMeta =
+          existingInteraction?.metadata && typeof existingInteraction.metadata === 'object'
+            ? (existingInteraction.metadata as Record<string, any>)
+            : {};
+        const prevEvents = Array.isArray(prevMeta._events) ? prevMeta._events : [];
+        const nextEvents = [
+          ...prevEvents.slice(-19),
+          {
+            session_state: sessionStateRaw || (isFinalEvent ? 'session_end' : 'event'),
+            trigger_reason: triggerReason,
+            received_at: new Date().toISOString(),
+            intent: payload.intent || payload.detected_intent || null,
+          },
+        ];
+
+        const metadataWithEvents = {
+          ...enrichedMetadata,
+          _events: nextEvents,
+        };
+
         await this.prisma.exotelInteraction
           .upsert({
             where: { interaction_id: String(interactionId) },
@@ -744,21 +992,33 @@ export class VoiceBotService {
               customer_number: callerPhone ? String(callerPhone) : null,
               bot_name: payload.bot_name || null,
               bot_version: payload.bot_version || payload.version || null,
-              started_at: payload.started_at ? new Date(payload.started_at) : new Date(),
-              ended_at: payload.ended_at ? new Date(payload.ended_at) : new Date(),
+              started_at: payload.start_time || payload.started_at ? new Date(payload.start_time || payload.started_at) : new Date(),
+              ended_at: isFinalEvent
+                ? payload.end_time || payload.ended_at
+                  ? new Date(payload.end_time || payload.ended_at)
+                  : new Date()
+                : null,
               duration_seconds: payload.duration_seconds || payload.duration || null,
               audio_url: recordingUrl,
               transcript_json: payload.conversation_transcript || payload.messages || payload,
               transcript_text: transcriptText || null,
-              status: payload.status || 'completed',
-              metadata: payload,
+              status: webhookStatus,
+              metadata: metadataWithEvents,
             },
             update: {
               call_sid: String(callSid),
+              customer_number: callerPhone ? String(callerPhone) : undefined,
+              ended_at: isFinalEvent
+                ? payload.end_time || payload.ended_at
+                  ? new Date(payload.end_time || payload.ended_at)
+                  : new Date()
+                : undefined,
+              duration_seconds: payload.duration_seconds || payload.duration || undefined,
               audio_url: recordingUrl || undefined,
-              transcript_text: transcriptText || undefined,
-              status: payload.status || 'completed',
-              metadata: payload,
+              transcript_json: payload.conversation_transcript || payload.messages || undefined,
+              transcript_text: rawTranscript || (isFinalEvent ? transcriptText : undefined),
+              status: webhookStatus,
+              metadata: metadataWithEvents,
             },
           })
           .catch((err) => {
@@ -766,34 +1026,189 @@ export class VoiceBotService {
           });
       }
 
-      if (recordingUrl && callerPhone) {
-        const last10Digits = String(callerPhone).replace(/\D/g, '').slice(-10);
-        if (last10Digits) {
-          const recentComplaint = await this.prisma.complaint.findFirst({
-            where: {
-              guest_phone: { contains: last10Digits },
-              audio_url: null,
-            },
-            orderBy: { id: 'desc' },
-          });
+      if (isFinalEvent) {
+        const voiceCall = await this.prisma.voiceCall.create({
+          data: {
+            call_sid: String(callSid),
+            audio_url: recordingUrl,
+            transcript: transcriptText,
+            transcript_english: payload.summary || payload.english_summary || null,
+            ai_extracted_json: payload,
+            processing_status: 'completed',
+            confidence_score: 1.0,
+          },
+        });
 
-          if (recentComplaint) {
-            await this.prisma.complaint.update({
-              where: { id: recentComplaint.id },
-              data: {
-                audio_url: recordingUrl,
-                voice_call_id: voiceCall.id,
+        if (recordingUrl && callerPhone) {
+          const last10Digits = String(callerPhone).replace(/\D/g, '').slice(-10);
+          if (last10Digits) {
+            const recentComplaint = await this.prisma.complaint.findFirst({
+              where: {
+                guest_phone: { contains: last10Digits },
+                audio_url: null,
               },
+              orderBy: { id: 'desc' },
             });
-            this.logger.log(`[BOT-WEBHOOK] Linked recording to Complaint #${recentComplaint.id}`);
+
+            if (recentComplaint) {
+              await this.prisma.complaint.update({
+                where: { id: recentComplaint.id },
+                data: {
+                  audio_url: recordingUrl,
+                  voice_call_id: voiceCall.id,
+                },
+              });
+              this.logger.log(`[BOT-WEBHOOK] Linked recording to Complaint #${recentComplaint.id}`);
+            }
           }
         }
       }
 
-      return { success: true };
+      return { success: true, sessionState: webhookStatus, sessionConstants, transferContext };
     } catch (err) {
-      this.logger.error(`[BOT-WEBHOOK] Error saving session end: ${(err as Error).message}`);
+      this.logger.error(`[BOT-WEBHOOK] Error saving webhook: ${(err as Error).message}`);
       return { success: false };
     }
+  }
+
+  async listBotInteractions(
+    query?: { status?: string; search?: string; take?: number; org_unit_id?: number },
+    user?: { id?: number; role?: string; user_type?: string; org_unit_id?: number },
+  ) {
+    const take = Math.min(Math.max(Number(query?.take) || 50, 1), 100);
+    const isSuperAdmin =
+      user?.role?.toLowerCase() === 'super_admin' ||
+      user?.user_type?.toUpperCase() === 'PLATFORM_ADMIN';
+
+    let scopedOrgUnitId: number | null = isSuperAdmin
+      ? query?.org_unit_id ?? null
+      : user?.org_unit_id ?? null;
+
+    if (!isSuperAdmin && !scopedOrgUnitId && user?.id) {
+      const dbUser = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { primary_org_unit_id: true },
+      });
+      scopedOrgUnitId = dbUser?.primary_org_unit_id ?? null;
+    }
+
+    const baseScopeConditions: any[] = [];
+    if (scopedOrgUnitId) {
+      const [assignments, phones] = await Promise.all([
+        this.prisma.exotelBotAssignment.findMany({
+          where: { org_unit_id: scopedOrgUnitId, is_active: true },
+          include: { bot: { select: { bot_id: true } } },
+        }),
+        this.prisma.exotelPhoneNumber.findMany({
+          where: { assigned_org_id: scopedOrgUnitId, is_active: true },
+          select: { phone_number: true },
+        }),
+      ]);
+
+      const botIds = assignments.map((a) => a.bot.bot_id).filter(Boolean);
+      const phoneNumbers = phones.map((p) => p.phone_number).filter(Boolean);
+
+      const orClauses: any[] = [
+        { metadata: { path: ['_webhook_meta', 'org_unit_id'], equals: scopedOrgUnitId } },
+      ];
+      if (botIds.length > 0) {
+        orClauses.push({ bot_id: { in: botIds } });
+      }
+      for (const pn of phoneNumbers) {
+        orClauses.push({ metadata: { path: ['_webhook_meta', 'landing_number'], equals: pn } });
+      }
+      baseScopeConditions.push({ OR: orClauses });
+    } else if (!isSuperAdmin) {
+      // Non-super-admin user with no org_unit_id cannot see other municipalities' logs
+      return {
+        summary: { total: 0, completed: 0, in_progress: 0, transferred: 0, with_recording: 0 },
+        items: [],
+      };
+    }
+
+    const filterConditions: any[] = [...baseScopeConditions];
+    if (query?.status && query.status !== 'all') {
+      filterConditions.push({ status: query.status });
+    }
+    if (query?.search?.trim()) {
+      const q = query.search.trim();
+      filterConditions.push({
+        OR: [
+          { interaction_id: { contains: q, mode: 'insensitive' } },
+          { call_sid: { contains: q, mode: 'insensitive' } },
+          { customer_number: { contains: q, mode: 'insensitive' } },
+          { bot_name: { contains: q, mode: 'insensitive' } },
+          { transcript_text: { contains: q, mode: 'insensitive' } },
+        ],
+      });
+    }
+
+    const baseWhere = baseScopeConditions.length > 0 ? { AND: baseScopeConditions } : {};
+    const listWhere = filterConditions.length > 0 ? { AND: filterConditions } : {};
+
+    const [items, total, completed, inProgress, transferred, withRecording] = await Promise.all([
+      this.prisma.exotelInteraction.findMany({
+        where: listWhere,
+        orderBy: { started_at: 'desc' },
+        take,
+      }),
+      this.prisma.exotelInteraction.count({ where: baseWhere }),
+      this.prisma.exotelInteraction.count({
+        where: { ...baseWhere, status: { in: ['completed', 'session_end', 'session_ended'] } },
+      }),
+      this.prisma.exotelInteraction.count({
+        where: { ...baseWhere, status: { in: ['session_start', 'session_in_progress'] } },
+      }),
+      this.prisma.exotelInteraction.count({
+        where: { ...baseWhere, status: 'pre_agent_transfer' },
+      }),
+      this.prisma.exotelInteraction.count({
+        where: { ...baseWhere, audio_url: { not: null } },
+      }),
+    ]);
+
+    let resolvedCount = 0;
+    let unresolvedCount = 0;
+    const unresolvedBreakdown: Record<string, number> = {};
+    const intentCounts: Record<string, number> = {};
+
+    for (const item of items) {
+      const meta = (item.metadata as Record<string, any>) || {};
+      const wm = (meta._webhook_meta as Record<string, any>) || {};
+      const qs = String(wm.query_status || '').toLowerCase();
+      if (qs === 'resolved') resolvedCount++;
+      if (qs === 'unresolved') {
+        unresolvedCount++;
+        const cat = String(wm.unresolved_category || 'Unspecified');
+        unresolvedBreakdown[cat] = (unresolvedBreakdown[cat] || 0) + 1;
+      }
+      const intent = wm.intent || meta.service_type;
+      if (intent) {
+        const key = String(intent);
+        intentCounts[key] = (intentCounts[key] || 0) + 1;
+      }
+    }
+
+    const topIntents = Object.entries(intentCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([intent, count]) => ({ intent, count }));
+
+    return {
+      summary: {
+        total,
+        completed,
+        in_progress: inProgress,
+        transferred,
+        with_recording: withRecording,
+      },
+      analytics: {
+        resolved_count: resolvedCount,
+        unresolved_count: unresolvedCount,
+        unresolved_breakdown: unresolvedBreakdown,
+        top_intents: topIntents,
+      },
+      items,
+    };
   }
 }
