@@ -1,4 +1,4 @@
-package com.sengotics.ivr_frontend
+package com.sengotics.makkal_kural
 
 import io.flutter.embedding.android.FlutterActivity
 
