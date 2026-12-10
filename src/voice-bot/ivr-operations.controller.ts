@@ -130,52 +130,34 @@ export class IvrOperationsController {
     });
 
     const sids = calls.map((c) => c.call_sid).filter((s): s is string => Boolean(s));
-    const [ivrCalls, exotelInteractions] = await Promise.all([
-      sids.length
-        ? this.prisma.ivrCall.findMany({
-            where: { call_sid: { in: sids } },
-            select: {
-              call_sid: true,
-              caller_number: true,
-              call_to: true,
-              call_start_time: true,
-              tenant_id: true,
-            },
-          })
-        : Promise.resolve([]),
-      sids.length
-        ? this.prisma.exotelInteraction.findMany({
-            where: { call_sid: { in: sids } },
-            select: {
-              call_sid: true,
-              customer_number: true,
-              audio_url: true,
-              transcript_text: true,
-            },
-          })
-        : Promise.resolve([]),
-    ]);
+    const exotelInteractions = sids.length
+      ? await this.prisma.exotelInteraction.findMany({
+          where: { call_sid: { in: sids } },
+          select: {
+            call_sid: true,
+            customer_number: true,
+            started_at: true,
+            audio_url: true,
+            transcript_text: true,
+          },
+        })
+      : [];
 
-    const ivrBySid = new Map<string, (typeof ivrCalls)[number]>();
-    for (const i of ivrCalls) {
-      if (i.call_sid) ivrBySid.set(i.call_sid, i);
-    }
     const exotelBySid = new Map<string, (typeof exotelInteractions)[number]>();
     for (const e of exotelInteractions) {
       if (e.call_sid) exotelBySid.set(e.call_sid, e);
     }
 
     return calls.map((c) => {
-      const ivrMeta = c.call_sid ? ivrBySid.get(c.call_sid) : undefined;
       const exotelMeta = c.call_sid ? exotelBySid.get(c.call_sid) : undefined;
       const complaint = c.complaints[0] ?? null;
 
       return {
         id: c.id,
         call_sid: c.call_sid,
-        caller_number: ivrMeta?.caller_number ?? exotelMeta?.customer_number ?? null,
-        call_to: ivrMeta?.call_to ?? null,
-        started_at: (ivrMeta?.call_start_time ?? c.created_at).toISOString(),
+        caller_number: exotelMeta?.customer_number ?? null,
+        call_to: null,
+        started_at: (exotelMeta?.started_at ?? c.created_at).toISOString(),
         audio_url: c.audio_url || exotelMeta?.audio_url || null,
         transcript: c.transcript || exotelMeta?.transcript_text || null,
         transcript_english: c.transcript_english ?? null,
@@ -191,7 +173,7 @@ export class IvrOperationsController {
         org_unit_name: complaint?.org_unit?.name ?? null,
         ward_number: complaint?.ward?.ward_number ?? null,
         ward_name: complaint?.ward?.name_en ?? null,
-        tenant_id: complaint?.org_unit?.tenant_id ?? ivrMeta?.tenant_id ?? null,
+        tenant_id: complaint?.org_unit?.tenant_id ?? null,
       };
     });
   }
@@ -217,32 +199,26 @@ export class IvrOperationsController {
   async listIvrCalls(@Req() req: any, @Query('search') search?: string) {
     const orgUnitId = await this.resolveScopedOrgUnitId(req.user);
 
-    let scopedTenantId: string | null = null;
-    if (orgUnitId) {
-      const unit = await this.prisma.orgUnit.findUnique({
-        where: { id: orgUnitId },
-        select: { tenant_id: true },
-      });
-      scopedTenantId = unit?.tenant_id ?? null;
-    }
-
-    const rows = await this.prisma.ivrCall.findMany({
+    const rows = await this.prisma.exotelInteraction.findMany({
       where: {
-        ...(scopedTenantId ? { tenant_id: scopedTenantId } : {}),
+        ...(orgUnitId
+          ? { metadata: { path: ['_webhook_meta', 'org_unit_id'], equals: orgUnitId } }
+          : {}),
         ...(search?.trim()
           ? {
               OR: [
                 { call_sid: { contains: search.trim(), mode: 'insensitive' } },
-                { caller_number: { contains: search.trim(), mode: 'insensitive' } },
+                { customer_number: { contains: search.trim(), mode: 'insensitive' } },
+                { transcript_text: { contains: search.trim(), mode: 'insensitive' } },
               ],
             }
           : {}),
       },
-      orderBy: { call_start_time: 'desc' },
+      orderBy: { started_at: 'desc' },
       take: 100,
     });
 
-    const sids = rows.map((r) => r.call_sid).filter(Boolean);
+    const sids = rows.map((r) => r.call_sid).filter((s): s is string => Boolean(s));
     const voiceCalls = sids.length
       ? await this.prisma.voiceCall.findMany({
           where: { call_sid: { in: sids } },
@@ -260,28 +236,26 @@ export class IvrOperationsController {
     }
 
     return rows.map((r) => {
-      const vc = vcBySid.get(r.call_sid);
+      const vc = r.call_sid ? vcBySid.get(r.call_sid) : undefined;
       const complaintId = vc?.complaints[0]?.id ?? null;
-      const durationSeconds =
-        r.call_start_time && r.call_end_time
-          ? Math.max(0, Math.round((r.call_end_time.getTime() - r.call_start_time.getTime()) / 1000))
-          : null;
+      const meta = (r.metadata as Record<string, any>) || {};
+      const wm = (meta._webhook_meta as Record<string, any>) || {};
 
       return {
-        call_sid: r.call_sid,
-        caller_number: r.caller_number,
-        call_to: r.call_to,
-        started_at: r.call_start_time?.toISOString() ?? r.created_at.toISOString(),
-        duration_seconds: durationSeconds,
-        service_selected: r.service_selected,
-        selections: r.service_selected ? ['selected'] : [],
-        poll_entered: r.poll_entered,
-        final_status: r.final_call_status,
+        call_sid: r.call_sid ?? r.interaction_id,
+        caller_number: r.customer_number,
+        call_to: wm.landing_number ?? null,
+        started_at: r.started_at?.toISOString() ?? r.synced_at.toISOString(),
+        duration_seconds: r.duration_seconds,
+        service_selected: Boolean(wm.intent || meta.service_type),
+        selections: wm.intent ? [String(wm.intent)] : [],
+        poll_entered: false,
+        final_status: r.status,
         complaint_created: complaintId != null,
         complaint_id: complaintId,
-        phase1_status: r.final_call_status,
+        phase1_status: r.status,
         phase2_status: vc?.processing_status ?? null,
-        last_error: r.final_call_status === 'failed' ? 'IVR flow failed' : null,
+        last_error: r.status === 'failed' ? 'Voicebot session failed' : null,
       };
     });
   }

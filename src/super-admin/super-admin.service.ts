@@ -1051,46 +1051,38 @@ export class SuperAdminService {
       },
     });
 
-    // Enrich with caller/IVR info and Exotel interaction data
+    // Enrich with Exotel interaction data
     const sids = calls.map((c) => c.call_sid).filter((s): s is string => s != null);
-    const [ivrCalls, exotelInteractions] = await Promise.all([
-      sids.length
-        ? this.prisma.ivrCall.findMany({
-            where: { call_sid: { in: sids } },
-            select: {
-              call_sid: true,
-              caller_number: true,
-              call_to: true,
-              call_start_time: true,
-              call_end_time: true,
-              tenant_id: true,
-            },
-          })
-        : [],
-      sids.length
-        ? this.prisma.exotelInteraction.findMany({
-            where: { call_sid: { in: sids } },
-            select: {
-              call_sid: true,
-              audio_url: true,
-              transcript_text: true,
-              bot_name: true,
-            },
-          })
-        : [],
-    ]);
-    const bySid = new Map<string, (typeof ivrCalls)[number]>();
-    for (const i of ivrCalls) {
-      if (i.call_sid) bySid.set(i.call_sid, i);
-    }
+    const exotelInteractions = sids.length
+      ? await this.prisma.exotelInteraction.findMany({
+          where: { call_sid: { in: sids } },
+          select: {
+            call_sid: true,
+            customer_number: true,
+            started_at: true,
+            ended_at: true,
+            audio_url: true,
+            transcript_text: true,
+            bot_name: true,
+          },
+        })
+      : [];
     const exotelBySid = new Map<string, (typeof exotelInteractions)[number]>();
     for (const e of exotelInteractions) {
       if (e.call_sid) exotelBySid.set(e.call_sid, e);
     }
 
     return calls.map((c) => {
-      const ivrMeta = c.call_sid ? bySid.get(c.call_sid) : undefined;
       const exotelMeta = c.call_sid ? exotelBySid.get(c.call_sid) : undefined;
+      const ivrMeta = exotelMeta
+        ? {
+            caller_number: exotelMeta.customer_number,
+            call_to: null as string | null,
+            call_start_time: exotelMeta.started_at,
+            call_end_time: exotelMeta.ended_at,
+            tenant_id: null as string | null,
+          }
+        : undefined;
       const complaint = c.complaints[0] ?? null;
       const audioUrl = c.audio_url || exotelMeta?.audio_url || null;
       const transcript = c.transcript || exotelMeta?.transcript_text || null;
@@ -1127,19 +1119,17 @@ export class SuperAdminService {
     });
   }
 
-  /** IVR dashboard summary counters for the super admin. */
+  /** AI Voice Agent dashboard summary counters for the super admin. */
   async getIvrSummary() {
     const since = new Date(Date.now() - 30 * 86400000);
 
     const [totalCalls, recentCalls, withTicket, failed, transcribed, avgConf] =
       await Promise.all([
-        this.prisma.ivrCall.count(),
-        this.prisma.ivrCall.count({ where: { created_at: { gte: since } } }),
-        this.prisma.ivrCallState.count({ where: { complaint_created: true } }),
-        this.prisma.ivrCallState.count({
-          where: {
-            OR: [{ phase1_status: 'failed' }, { phase2_status: 'failed' }],
-          },
+        this.prisma.voiceCall.count(),
+        this.prisma.voiceCall.count({ where: { created_at: { gte: since } } }),
+        this.prisma.voiceCall.count({ where: { complaints: { some: {} } } }),
+        this.prisma.voiceCall.count({
+          where: { processing_status: { in: ['failed', 'manual_review'] } },
         }),
         this.prisma.voiceCall.count({ where: { transcript: { not: null } } }),
         this.prisma.voiceCall.aggregate({ _avg: { confidence_score: true } }),
@@ -1293,20 +1283,17 @@ export class SuperAdminService {
   }
 
   async getState() {
-    const [stats, phase1Pending, phase1Failed, phase2Pending, phase2Failed] =
-      await Promise.all([
-        this.getStats(),
-        this.prisma.ivrCallState.count({ where: { phase1_status: 'pending' } }),
-        this.prisma.ivrCallState.count({ where: { phase1_status: 'failed' } }),
-        this.prisma.ivrCallState.count({ where: { phase2_status: 'pending' } }),
-        this.prisma.ivrCallState.count({ where: { phase2_status: 'failed' } }),
-      ]);
+    const [stats, phase2Pending, phase2Failed] = await Promise.all([
+      this.getStats(),
+      this.prisma.voiceCall.count({ where: { processing_status: 'pending' } }),
+      this.prisma.voiceCall.count({ where: { processing_status: 'failed' } }),
+    ]);
 
     return {
       ...stats,
       call_pipeline: {
-        phase1_pending: phase1Pending,
-        phase1_failed: phase1Failed,
+        phase1_pending: 0,
+        phase1_failed: 0,
         phase2_pending: phase2Pending,
         phase2_failed: phase2Failed,
       },
@@ -2149,9 +2136,8 @@ export class SuperAdminService {
     });
     if (!interaction) throw new NotFoundException(`Interaction #${id} not found`);
 
-    // Enrich with linked VoiceCall/IvrCall data if available
+    // Enrich with linked VoiceCall data if available
     let linkedVoiceCall: any = null;
-    let linkedIvrCall: any = null;
 
     if (interaction.call_sid) {
       linkedVoiceCall = await this.prisma.voiceCall.findFirst({
@@ -2173,24 +2159,12 @@ export class SuperAdminService {
           },
         },
       });
-
-      linkedIvrCall = await this.prisma.ivrCall.findUnique({
-        where: { call_sid: interaction.call_sid },
-        select: {
-          call_sid: true,
-          caller_number: true,
-          call_to: true,
-          call_start_time: true,
-          call_end_time: true,
-          service_selected: true,
-        },
-      });
     }
 
     return {
       ...interaction,
       linked_voice_call: linkedVoiceCall,
-      linked_ivr_call: linkedIvrCall,
+      linked_ivr_call: null,
     };
   }
 }

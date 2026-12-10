@@ -212,44 +212,59 @@ export class PublicReportService {
       throw new BadRequestException('Phone number must be in E.164 format');
     }
 
-    // Find IVR master records by caller number
-    const calls = await this.prisma.ivrCall.findMany({
-      where: { caller_number: phoneE164 },
-      orderBy: { created_at: 'desc' },
+    // Find Exotel voicebot interactions by caller number
+    const last10 = phoneE164.replace(/\D/g, '').slice(-10);
+    const interactions = await this.prisma.exotelInteraction.findMany({
+      where: {
+        customer_number: { contains: last10 || phoneE164 },
+      },
+      orderBy: { started_at: 'desc' },
       take: 50,
       select: {
         call_sid: true,
-        caller_number: true,
-        call_start_time: true,
-        call_end_time: true,
-        final_call_status: true,
-        service_selected: true,
+        customer_number: true,
+        started_at: true,
+        ended_at: true,
+        status: true,
       },
     });
 
     // Find voice call transcripts matched by call_sid
-    const callSids = calls.map((c) => c.call_sid);
-    const voiceCalls = await this.prisma.voiceCall.findMany({
-      where: { call_sid: { in: callSids } },
-      orderBy: { created_at: 'desc' },
-      select: {
-        id: true,
-        call_sid: true,
-        transcript: true,
-        transcript_english: true,
-        processing_status: true,
-        created_at: true,
-        complaints: {
+    const callSids = interactions
+      .map((c) => c.call_sid)
+      .filter((s): s is string => Boolean(s));
+    const voiceCalls = callSids.length
+      ? await this.prisma.voiceCall.findMany({
+          where: { call_sid: { in: callSids } },
+          orderBy: { created_at: 'desc' },
           select: {
             id: true,
-            status: true,
-            complaint_type: true,
-            description: true,
+            call_sid: true,
+            transcript: true,
+            transcript_english: true,
+            processing_status: true,
             created_at: true,
+            complaints: {
+              select: {
+                id: true,
+                status: true,
+                complaint_type: true,
+                description: true,
+                created_at: true,
+              },
+            },
           },
-        },
-      },
-    });
+        })
+      : [];
+
+    const calls = interactions.map((i) => ({
+      call_sid: i.call_sid,
+      caller_number: i.customer_number,
+      call_start_time: i.started_at,
+      call_end_time: i.ended_at,
+      final_call_status: i.status,
+      service_selected: true,
+    }));
 
     return {
       phone: phoneE164,

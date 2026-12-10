@@ -31,52 +31,6 @@ enum BranchStatus {
   CLOSED
 }
 
-model IvrCall {
-  call_sid          String    @id
-  caller_number     String?
-  call_to           String?
-  flow_id           String?
-  tenant_id         String?
-  call_start_time   DateTime?
-  call_end_time     DateTime?
-  service_selected  Boolean   @default(false)
-  poll_entered      Boolean   @default(false)
-  final_call_status String?
-  created_at        DateTime  @default(now())
-  updated_at        DateTime  @updatedAt
-
-  service_selections IvrServiceSelection[]
-  poll_inputs        IvrPollInput[]
-
-  @@map("ivr_calls")
-}
-
-model IvrServiceSelection {
-  id             BigInt   @id @default(autoincrement())
-  call_sid       String
-  caller_number  String?
-  service_option String?
-  received_at    DateTime @default(now())
-  raw_payload    Json?
-
-  call IvrCall @relation(fields: [call_sid], references: [call_sid])
-
-  @@map("ivr_service_selections")
-}
-
-model IvrPollInput {
-  id            BigInt   @id @default(autoincrement())
-  call_sid      String
-  caller_number String?
-  poll_id       String?
-  received_at   DateTime @default(now())
-  raw_payload   Json?
-
-  call IvrCall @relation(fields: [call_sid], references: [call_sid])
-
-  @@map("ivr_poll_inputs")
-}
-
 model VoiceCall {
   id                 Int      @id @default(autoincrement())
   call_sid           String?
@@ -419,32 +373,8 @@ model Complaint {
   @@map("complaints")
 }
 
-model IvrCallState {
-  id                   Int       @id @default(autoincrement())
-  call_sid             String    @unique
-  phase1_status        String    @default("pending")
-  phase2_status        String    @default("pending")
-  ward_status          String    @default("pending") // pending | identified | not_found
-  ward_id              Int?
-  complaint_method     String?   // "keypad" or "voice"
-  complaint_created    Boolean   @default(false)
-  complaint_id         Int?
-  phase1_voice_call_id Int?
-  phase2_voice_call_id Int?
-  ward_voice_call_id   Int?
-  finalized_at         DateTime?
-  last_error           String?
-  created_at           DateTime  @default(now())
-  updated_at           DateTime  @updatedAt
-
-  ward Ward? @relation(fields: [ward_id], references: [id])
-
-  @@index([call_sid])
-  @@map("ivr_call_states")
-}
-
 /**
- * Ward within a municipality. Used by the IVR to narrow pole searches.
+ * Ward within a municipality. Used by the AI Voice Agent to narrow pole searches.
  * Mettupalayam has 33 wards; each ward has ~50-100 poles.
  */
 model Ward {
@@ -461,7 +391,6 @@ model Ward {
   org_unit       OrgUnit        @relation(fields: [org_unit_id], references: [id])
   electric_poles ElectricPole[]
   complaints     Complaint[]
-  call_states    IvrCallState[]
 
   @@unique([org_unit_id, ward_number])
   @@index([org_unit_id])
