@@ -117,23 +117,51 @@ class _BotAssignmentScreenState extends State<BotAssignmentScreen> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<int>(
-                  initialValue: selectedBotId,
+                  initialValue: _bots.any((b) => b.id == selectedBotId)
+                      ? selectedBotId
+                      : null,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Select Exotel AI Bot *',
                     prefixIcon: Icon(Icons.smart_toy_outlined),
                     border: OutlineInputBorder(),
                   ),
+                  hint: Text(_bots.isEmpty
+                      ? 'No bots yet — click "Register Exotel Bot Manually" below'
+                      : 'Choose a bot'),
                   items: _bots.map((b) {
                     return DropdownMenuItem<int>(
                       value: b.id,
-                      child: Text('${b.botName} (${b.botVersion ?? "v1"})'),
+                      child: Text(
+                        '${b.botName} (${b.botVersion ?? "v1"})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     );
                   }).toList(),
-                  onChanged: (val) => setDlgState(() => selectedBotId = val),
+                  onChanged: _bots.isEmpty
+                      ? null
+                      : (val) => setDlgState(() => selectedBotId = val),
                 ),
+                if (_bots.isEmpty) ...[
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(ctx, false);
+                        await _showCreateBotDialog();
+                      },
+                      icon: const Icon(Icons.add_circle_outline, size: 16),
+                      label: const Text('Register Exotel Bot Manually'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 DropdownButtonFormField<int>(
-                  initialValue: selectedPhoneId,
+                  initialValue: _phones.any((p) => p.id == selectedPhoneId)
+                      ? selectedPhoneId
+                      : null,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Select Virtual Phone Line *',
                     prefixIcon: Icon(Icons.call_outlined),
@@ -144,26 +172,40 @@ class _BotAssignmentScreenState extends State<BotAssignmentScreen> {
                       value: p.id,
                       child: Text(
                         '${p.phoneNumber} ${p.friendlyName != null ? "(${p.friendlyName})" : ""}',
+                        overflow: TextOverflow.ellipsis,
                       ),
                     );
                   }).toList(),
-                  onChanged: (val) => setDlgState(() => selectedPhoneId = val),
+                  onChanged: _phones.isEmpty
+                      ? null
+                      : (val) => setDlgState(() => selectedPhoneId = val),
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<int>(
-                  initialValue: selectedOrgId,
+                  initialValue: _panchayats.any((p) => p.id == selectedOrgId)
+                      ? selectedOrgId
+                      : null,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Select Panchayat / Local Body *',
                     prefixIcon: Icon(Icons.account_balance_outlined),
                     border: OutlineInputBorder(),
                   ),
+                  hint: Text(_panchayats.isEmpty
+                      ? 'No local bodies loaded'
+                      : 'Choose a local body'),
                   items: _panchayats.map((p) {
                     return DropdownMenuItem<int>(
                       value: p.id,
-                      child: Text('${p.name} (${p.branchType ?? "Local Body"})'),
+                      child: Text(
+                        '${p.name} (${p.branchType ?? "Local Body"})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     );
                   }).toList(),
-                  onChanged: (val) => setDlgState(() => selectedOrgId = val),
+                  onChanged: _panchayats.isEmpty
+                      ? null
+                      : (val) => setDlgState(() => selectedOrgId = val),
                 ),
               ],
             ),
@@ -212,6 +254,107 @@ class _BotAssignmentScreenState extends State<BotAssignmentScreen> {
         );
         _load();
       }
+    }
+  }
+
+  Future<void> _showCreateBotDialog() async {
+    final botIdCtrl = TextEditingController();
+    final botNameCtrl = TextEditingController();
+    final versionCtrl = TextEditingController(text: 'v2');
+    final descCtrl = TextEditingController();
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Register Exotel AI Bot'),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: botIdCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Exotel Bot ID (UUID) *',
+                  hintText: 'e.g. 7edc2b70-ad6d-46da-9910-5aa2b0a72587',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: botNameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Bot Name *',
+                  hintText: 'e.g. Coimbatore Helpline Bot',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: versionCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Version',
+                  hintText: 'e.g. v2',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: descCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Description (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (botIdCtrl.text.trim().isEmpty ||
+                  botNameCtrl.text.trim().isEmpty) {
+                return;
+              }
+              try {
+                await _repo.createBot(
+                  botId: botIdCtrl.text.trim(),
+                  botName: botNameCtrl.text.trim(),
+                  botVersion: versionCtrl.text.trim(),
+                  description: descCtrl.text.trim(),
+                );
+                if (ctx.mounted) Navigator.pop(ctx, true);
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to register bot: $e'),
+                      backgroundColor: AppTheme.error,
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text('Save Bot'),
+          ),
+        ],
+      ),
+    );
+
+    if (created == true) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Bot registered successfully!'),
+            backgroundColor: AppTheme.accent,
+          ),
+        );
+      }
+      _load();
     }
   }
 
@@ -290,6 +433,12 @@ class _BotAssignmentScreenState extends State<BotAssignmentScreen> {
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh',
             onPressed: _syncing ? null : _load,
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.smart_toy_outlined, size: 16),
+            label: const Text('Add Bot'),
+            onPressed: _syncing ? null : _showCreateBotDialog,
           ),
           const SizedBox(width: 8),
           OutlinedButton.icon(

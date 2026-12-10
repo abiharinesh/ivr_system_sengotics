@@ -1,224 +1,143 @@
-# Exotel IVR Backend System
+# Makkal Kural — Civic Governance, GIS & AI Voicebot Platform
 
-## Project Overview
-A production-grade backend system for handling Exotel IVR callbacks and AI-powered voice complaint processing for panchayat electrical infrastructure management.
-
-## Architecture
-- **Framework**: NestJS (Node.js TypeScript)
-- **Database**: PostgreSQL with PostGIS (Supabase)
-- **ORM**: Prisma
-- **AI/ML**: OpenAI (Whisper + GPT-4o-mini)
-
-## Features
-
-### 1. IVR Callback Handling
-- `POST /api/ivr/service` - Service selection
-- `POST /api/ivr/poll` - Poll ID input
-- `POST /api/ivr/voice-complaint` - Voice complaint recording
-
-### 2. AI Voice Processing
-- Automatic speech-to-text (Whisper)
-- Location extraction from Tamil/English audio (GPT)
-- Geo-matching with PostGIS
-- Automatic complaint creation
-
-### 3. Admin Dashboard APIs
-- Pole Management (CRUD)
-- Panchayat Management (CRUD)
-- Complaint Management (Status updates, filtering)
-- Dashboard Analytics
-
-## Setup Instructions
-
-### Option 1: Docker Setup (Recommended)
-
-#### Prerequisites
-- Docker & Docker Compose installed
-
-#### Quick Start
-```bash
-# 1. Copy environment template
-cp .env.example .env
-
-# 2. Edit .env — see .env.example for every variable (GROQ, JWT, DB, etc.)
-# For production PDFs on Vercel also set GOTENBERG_URL and SUPABASE_SERVICE_ROLE_KEY
-
-# 3. Start all services (PostgreSQL + Backend)
-docker-compose up -d
-
-# 4. View logs
-docker-compose logs -f app
-
-# Application runs on http://localhost:3000
-```
-
-**That's it!** Database migrations run automatically.
-
-See [DOCKER.md](DOCKER.md) for detailed Docker documentation.
+**By M/s. Sengotics** — A multi-municipality civic governance, Web-GIS infrastructure, e-tendering, and Exotel AI Voicebot platform built for Municipal Corporations, Municipalities, Town Panchayats, and Gram Panchayats across Tamil Nadu (including Coimbatore Municipal Corporation, Mettupalayam, Pollachi, and district-wide local bodies).
 
 ---
 
-### Option 2: Local Development (Without Docker)
+## Architecture
 
-#### Prerequisites
-- Node.js v18+ installed
-- PostgreSQL with PostGIS installed locally OR Supabase account
+- **Backend:** NestJS 11 (Node.js / TypeScript), deployed on Vercel Serverless (`api/index.ts`) or standalone Node
+- **Database:** PostgreSQL with PostGIS (Supabase), managed via Prisma 7 (`@prisma/adapter-pg`)
+- **Frontend:** Flutter Web & Mobile (`frontend/`, app package `makkal_kural`)
+- **Telephony & Messaging:** Exotel AI Voicebot (`/api/bot/*`), Exotel REST Sync APIs, Meta WhatsApp Cloud API (`src/whatsapp/`)
+- **AI & OCR:** Google Gemini (`@google/generative-ai`), Groq / Google Speech & Vision, Tesseract.js field-verification OCR
+- **Document & Storage:** Gotenberg (HTML → PDF), Supabase Storage (`tender-documents`), Fabric.js Document Template Designer
 
-#### Setup
-1. **Environment Configuration**
-   ```bash
-   cp .env.example .env
-   # Edit .env — full list in .env.example
-   # Flutter: node ivr_frontend/scripts/sync_env_from_root.js (uses FLUTTER_API_BASE_URL + GOOGLE_MAPS_API_KEY)
-   ```
+---
 
-2. **Install Dependencies**
-   ```bash
-   npm install
-   ```
+## Core Modules & Capabilities
 
-3. **Enable PostGIS** (if using local PostgreSQL)
-   ```sql
-   CREATE EXTENSION postgis;
-   ```
+### 1. Exotel AI Voicebot & Multi-Municipality Routing (`src/voice-bot/`)
+- **Webhook Lifecycle (`POST / GET /api/bot/webhook`, `/api/bot/session-end`):**
+  - Handles all Exotel Intelligent Voice Agent events: `session_start`, `transcript_events`, `insights_events`, `pre_agent_transfer`, and `session_end`.
+  - Dynamically resolves `OrgUnit` (via `landing_number` / Exophone, `bot_id` in `ExotelBotAssignment`, or `branch_code`) and returns `session_constants` (`org_unit_id`, `branch_code`, `org_name`) plus proactive caller context (`open_complaint_id`, `open_complaint_service`, `open_complaint_status`) on `session_start`.
+  - Enriches `pre_agent_transfer` responses with `transfer_context` (office phone, caller phone, open ticket ID, intent, transcript preview).
+  - Links call recordings and transcripts to `VoiceCall`, `ExotelInteraction`, and `Complaint`.
+- **Bot Tools:**
+  - `POST / GET /api/bot/lookup-infra` — Verifies wards, landmarks, and electric poles scoped by `branch_code` / `org_unit_id`.
+  - `POST / GET /api/bot/fetch-complaints` — Fetches existing citizen complaints and statuses scoped by `branch_code` / `org_unit_id`.
+  - `POST / GET /api/bot/create-complaint` — Creates civic complaints (`street_light`, `water`, `garbage`, `drainage`), auto-assigns the least-loaded electrician/plumber, sends a bilingual Tamil + English WhatsApp confirmation receipt, and triggers an in-app `Notification` escalation for critical safety issues (live wires, sparking, burst pipes).
+- **Role-Scoped Analytics (`GET /api/bot/interactions`):**
+  - Protected by `JwtAuthGuard`. Super Admins see all municipalities; municipality logins see only their assigned `org_unit_id` interactions, KPIs, query resolution outcomes, and top intents in the **AI Voice Agent → Exotel webhooks** tab (`frontend/lib/features/modules/voice_agent/presentation/exotel_webhook_tab.dart`).
 
-4. **Run Migrations**
-   ```bash
-   npx prisma migrate dev
-   ```
+### 2. Multi-Tenant Governance & RBAC (`src/super-admin/`, `src/core/`, `src/auth/`)
+- Hierarchical `OrgUnit` model supporting District Panchayats, Municipal Corporations (e.g., `MC-CMC-001` Coimbatore Municipal Corporation), Municipalities, Town Panchayats, and Gram Panchayats.
+- Super Admin Exotel Management (`src/super-admin/`, `frontend/lib/features/modules/exotel_management/`): sync Exotel phone numbers & bots, assign Exophones and bots to specific local bodies, and audit call history.
+- JWT authentication (`JwtAuthGuard`) with database-backed RBAC (`AuthorizationGuard`).
 
-5. **Start Server**
-   ```bash
-   npm run start:dev
-   ```
+### 3. Civic Infrastructure, Utilities & Field Operations
+- **Street Lights & Electric Poles (`src/electrician/`, `src/field-ops/`):** GIS pole registry, keypad IDs, complaints, and field repairs.
+- **Water Supply (`src/water-supply/`, `src/plumber/`):** Overhead tanks, pipelines, tap connections, telemetry, and plumbing tickets.
+- **Solid Waste & Drainage (`src/solid-waste/`):** Collection routes, vehicles, waste & drainage complaints.
+- **Field Inspection (`src/inspection/`):** Geotagged photo verification with Tesseract.js OCR.
 
-## API Documentation
+### 4. Revenue, Permits, Procurement & Citizen Services
+- **E-Tendering & Procurement (`src/tender/`, `src/contractor/`):** Tender lifecycle, contractor quotations, work orders, and Gotenberg PDF generation with Fabric.js template overlays.
+- **Revenue & Licences (`src/property-tax/`, `src/trade-licence/`, `src/building-permit/`, `src/market/`, `src/penalty/`).**
+- **Vital Events & Certificates (`src/vital-events/`, `src/certificate/`).**
+- **Assets & Ad Campaigns (`src/asset/`, `src/asset-booking/`, `src/ad-campaign/`).**
+- **Citizen Portal & Dashboards (`src/citizen/`, `src/citizen-portal/`, `src/public-report/`, `src/dashboard/`, `src/role-dashboard/`, `src/reports/`).**
 
-## Vercel Configuration Checklist
+---
 
-Set these environment variables in your Vercel project before deploy (see `.env.example` for the full list):
+## Local Development Setup
 
-- `DATABASE_URL`, `JWT_SECRET`, `DB_POOL_MAX` (e.g. `3`)
-- `GROQ_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_SPEECH_API_KEY`, `GOOGLE_VISION_API_KEY`, `RAPIDAPI_KEY` (as needed)
-- `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN` (if using Exotel recordings)
-- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` (default: `tender-documents`)
-- `GOTENBERG_URL`, `GOTENBERG_TIMEOUT_MS` (recommended: `45000`)
-- `CANVAS_LOCKED_TEMPLATES` (optional CSV; empty = all six templates editable via canvas)
+### Prerequisites
+- Node.js v18+
+- PostgreSQL with PostGIS (local or Supabase)
+- Flutter SDK (for `frontend/`)
 
-Deployment notes:
-- Vercel runs the versioned production seed during build. A fresh database
-  receives the complete dataset once; after verification, later deployments
-  skip the seed instead of rebuilding sample data.
-- Keep Gotenberg as a separate service and point `GOTENBERG_URL` to it.
-- `SUPABASE_SERVICE_ROLE_KEY` must be set on Vercel (server-side only), never in frontend env.
-- Leave `CANVAS_LOCKED_TEMPLATES` empty to allow canvas edit for all templates.
-
-### Document template designer (Flutter web)
-
-- Sidebar → **Document templates** — Fabric.js canvas (text, shapes, images, draw) plus **Advanced** panel for page margins and alignment.
-- Super admin edits platform defaults; panchayat admin overrides per panchayat. Designs save as `fabric_scene` + `overlay_svg` and merge into generated PDFs.
-- Full canvas editor requires **Flutter web**; mobile/desktop shows layout settings only.
-
-### IVR Endpoints
-All endpoints accept `application/x-www-form-urlencoded` and return HTTP 200.
-
-#### Service Selection
-```
-POST /api/ivr/service
-Body: { CallSid, CallFrom, CallTo, digits, ... }
-```
-
-#### Poll Input
-```
-POST /api/ivr/poll
-Body: { CallSid, CallFrom, digits, ... }
-```
-
-#### Voice Complaint
-```
-POST /api/ivr/voice-complaint
-Body: { CallSid, RecordingUrl, ... }
-```
-
-### Admin Endpoints
-
-#### Pole Management
-```
-GET    /api/admin/poles?panchayat_id=1
-POST   /api/admin/poles
-PUT    /api/admin/poles/:id
-DELETE /api/admin/poles/:id
-```
-
-#### Panchayat Management
-```
-GET    /api/admin/panchayats
-POST   /api/admin/panchayats
-PUT    /api/admin/panchayats/:id
-```
-
-#### Complaint Management
-```
-GET   /api/admin/complaints?status=pending&panchayat_id=1
-PATCH /api/admin/complaints/:id/status
-```
-
-#### Dashboard Stats
-```
-GET /api/admin/stats
-```
-
-## Database Schema
-
-### Core Tables
-- `calls_master` - Call session tracking
-- `ivr_service_selection` - Service selections
-- `ivr_poll_input` - Poll inputs
-- `voice_calls` - AI processing pipeline
-- `panchayats` - Panchayat boundaries (with PostGIS)
-- `electric_poles` - Pole locations (with PostGIS)
-- `complaints` - Complaint records
-
-## Project Structure
-```
-src/
-├── prisma/           # Database service
-├── ivr/              # IVR callback handlers
-├── voice-processing/ # AI pipeline
-│   ├── voice-to-text.service.ts
-│   ├── location-extraction.service.ts
-│   ├── geo-matching.service.ts
-│   └── voice-processing.service.ts
-├── admin/            # Admin APIs
-└── app.module.ts     # Main module
-```
-
-## Testing
+### 1. Environment Configuration
 ```bash
-# Unit tests
-npm run test
+cp .env.example .env
+```
+Fill in `.env` (see `.env.example` for every variable):
+- `DATABASE_URL` and `DIRECT_URL` (PostgreSQL / Supabase)
+- `JWT_SECRET`
+- `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`
+- `GROQ_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_SPEECH_API_KEY`, `GOOGLE_VISION_API_KEY`
+- `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`
+- `GOTENBERG_URL`, `GOTENBERG_TIMEOUT_MS`
 
-# E2E tests
+### 2. Install, Migrate & Seed
+```bash
+npm install
+npx prisma generate
+npx prisma migrate deploy
+
+# Optional: seed Coimbatore district & municipal data
+npm run seed:coimbatore
+```
+
+### 3. Run Backend & Frontend
+```bash
+# Backend (NestJS watch mode on http://localhost:3000)
+npm run start:dev
+
+# Frontend (Flutter Web)
+cd frontend
+flutter pub get
+flutter run -d chrome
+```
+
+---
+
+## Testing & Verification
+
+```bash
+# TypeScript type-check
+npx tsc --noEmit
+
+# Backend unit & E2E tests
+npm run test
 npm run test:e2e
 
-# Test coverage
-npm run test:cov
+# Frontend static analysis
+flutter analyze frontend/lib
 ```
 
-## Deployment
-```bash
-# Build
-npm run build
+---
 
-# Production start
-npm run start:prod
+## Deployment (Vercel)
+
+Configured via `vercel.json` (`npm run vercel-build` → `npx prisma generate && npx prisma migrate deploy && npm run seed:deploy && nest build`).
+Set all required secrets in **Vercel → Project Settings → Environment Variables** (`DATABASE_URL`, `JWT_SECRET`, `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `GOTENBERG_URL`, etc.). Never commit `.env` to git.
+
+---
+
+## Project Structure
+
+```text
+├── api/                  # Vercel serverless entrypoint (api/index.ts)
+├── frontend/             # Flutter application (makkal_kural)
+├── prisma/               # Prisma schema, migrations, and seed scripts
+├── scripts/              # Utility and environment sync scripts
+├── src/
+│   ├── auth/             # JWT strategy & auth guards
+│   ├── core/             # RBAC, guards, decorators, shared analytics
+│   ├── super-admin/      # Platform admin & Exotel bot/phone assignments
+│   ├── voice-bot/        # Exotel AI Voicebot webhooks, tools & sync
+│   ├── whatsapp/         # Meta WhatsApp Cloud API integration
+│   ├── field-ops/        # Field operations & pole/pipeline capture
+│   ├── tender/           # E-tendering, PDF generation & storage
+│   └── ...               # Civic governance domain modules
+└── test/                 # Unit & E2E test suites
 ```
 
-## Notes
-- All Prisma models use snake_case for database compatibility
-- PostGIS functions are used for geospatial queries
-- AI confidence threshold is set to 0.65 for auto-processing
-- Raw payloads are stored as JSONB for auditing
+---
 
 ## License
-UNLICENSED
+
+**Proprietary — © 2026 Sengotics. All rights reserved.**  
+See [LICENSE](LICENSE) and [EULA.md](EULA.md) for full licensing terms.

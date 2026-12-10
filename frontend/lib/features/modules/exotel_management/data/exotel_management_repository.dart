@@ -266,6 +266,23 @@ class ExotelManagementRepository {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<ExotelBotRecord> createBot({
+    required String botId,
+    required String botName,
+    String? botVersion,
+    String? description,
+  }) async {
+    final data = await _api.post('$_base/bots', data: {
+      'bot_id': botId,
+      'bot_name': botName,
+      if (botVersion != null && botVersion.trim().isNotEmpty)
+        'bot_version': botVersion.trim(),
+      if (description != null && description.trim().isNotEmpty)
+        'description': description.trim(),
+    });
+    return ExotelBotRecord.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
   // ── Bot Assignments ──────────────────────────────────────────────────────
 
   Future<List<ExotelBotAssignmentRecord>> listAssignments({int? orgUnitId}) async {

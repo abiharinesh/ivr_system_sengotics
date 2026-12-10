@@ -1964,6 +1964,37 @@ export class SuperAdminService {
     });
   }
 
+  async createExotelBot(body: {
+    bot_id: string;
+    bot_name: string;
+    bot_version?: string;
+    description?: string;
+  }) {
+    const botId = body.bot_id?.trim();
+    const botName = body.bot_name?.trim();
+    if (!botId || !botName) {
+      throw new BadRequestException('bot_id and bot_name are required');
+    }
+
+    return this.prisma.exotelBot.upsert({
+      where: { bot_id: botId },
+      create: {
+        bot_id: botId,
+        bot_name: botName,
+        bot_version: body.bot_version?.trim() || 'v1',
+        description: body.description?.trim() || null,
+        is_active: true,
+      },
+      update: {
+        bot_name: botName,
+        ...(body.bot_version ? { bot_version: body.bot_version.trim() } : {}),
+        ...(body.description !== undefined ? { description: body.description?.trim() || null } : {}),
+        is_active: true,
+        updated_at: new Date(),
+      },
+    });
+  }
+
   async createBotAssignment(
     body: { bot_id: number; phone_number_id: number; org_unit_id: number },
     assignedBy?: number,

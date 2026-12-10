@@ -27,6 +27,7 @@ export class AuthorizationGuard implements CanActivate {
 
     const entitlements = await this.rbac.entitlementsFor(user.id);
     if (policy.platformOnly) return entitlements.isSuperAdmin;
+    if (entitlements.isSuperAdmin) return true;
 
     const permissions = policy.permissions ?? [];
     if (permissions.length === 0) {

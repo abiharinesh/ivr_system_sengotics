@@ -66,8 +66,21 @@ export class ExotelSyncService {
   }
 
   async syncPhoneNumbers(): Promise<{ synced: number; total: number }> {
-    const url = `https://api.exotel.com/v1/Accounts/${this.accountSid}/IncomingPhoneNumbers.json`;
-    const data = await this.exotelFetch(url);
+    const urls = [
+      `https://api.in.exotel.com/v1/Accounts/${this.accountSid}/IncomingPhoneNumbers.json`,
+      `https://api.exotel.com/v1/Accounts/${this.accountSid}/IncomingPhoneNumbers.json`,
+    ];
+    let data: any = null;
+    let lastErr: Error | null = null;
+    for (const url of urls) {
+      try {
+        data = await this.exotelFetch(url);
+        break;
+      } catch (err) {
+        lastErr = err as Error;
+      }
+    }
+    if (!data && lastErr) throw lastErr;
     const numbers = data?.IncomingPhoneNumbers ?? data?.incoming_phone_numbers ?? [];
     if (!Array.isArray(numbers)) return { synced: 0, total: 0 };
 
@@ -88,11 +101,28 @@ export class ExotelSyncService {
     return { synced, total: numbers.length };
   }
 
-  async syncBots(): Promise<{ synced: number; total: number }> {
-    const url = `https://api.exotel.com/v2/accounts/${this.accountSid}/bots`;
-    const data = await this.exotelFetch(url);
-    const bots = data?.bots ?? data?.data ?? data?.Bots ?? [];
-    if (!Array.isArray(bots)) return { synced: 0, total: 0 };
+  async syncBots(): Promise<{ synced: number; total: number; source?: string }> {
+    const urls = [
+      `https://voicebot.in.exotel.com/voicebot/api/v2/accounts/${this.accountSid}/bots`,
+      `https://voicebot.in.exotel.com/voicebot/api/v1/accounts/${this.accountSid}/bots`,
+      `https://api.in.exotel.com/v2/accounts/${this.accountSid}/bots`,
+      `https://api.exotel.com/v2/accounts/${this.accountSid}/bots`,
+    ];
+
+    let bots: any[] = [];
+    let source = 'exotel_api';
+    for (const url of urls) {
+      try {
+        const data = await this.exotelFetch(url);
+        const list = data?.bots ?? data?.data ?? data?.Bots ?? [];
+        if (Array.isArray(list) && list.length > 0) {
+          bots = list;
+          break;
+        }
+      } catch (err) {
+        this.logger.warn(`[SYNC-BOTS] ${url} failed: ${(err as Error).message}`);
+      }
+    }
 
     let synced = 0;
     for (const bot of bots) {
@@ -109,7 +139,35 @@ export class ExotelSyncService {
       });
       synced++;
     }
-    return { synced, total: bots.length };
+
+    // Fallback: also discover any bots seen in incoming webhook interactions
+    if (synced === 0) {
+      source = 'webhook_interactions';
+      const seen = await this.prisma.exotelInteraction.findMany({
+        where: { bot_id: { not: null } },
+        distinct: ['bot_id'],
+        select: { bot_id: true, bot_name: true, bot_version: true },
+      });
+      for (const row of seen) {
+        if (!row.bot_id) continue;
+        await this.prisma.exotelBot.upsert({
+          where: { bot_id: row.bot_id },
+          create: {
+            bot_id: row.bot_id,
+            bot_name: row.bot_name || `Exotel Bot (${row.bot_id.slice(0, 8)})`,
+            bot_version: row.bot_version,
+            is_active: true,
+          },
+          update: {
+            ...(row.bot_name ? { bot_name: row.bot_name } : {}),
+            updated_at: new Date(),
+          },
+        });
+        synced++;
+      }
+    }
+
+    return { synced, total: bots.length || synced, source };
   }
 
   async syncInteractionHistory(dateFrom?: Date, dateTo?: Date): Promise<SyncResult> {
@@ -119,8 +177,23 @@ export class ExotelSyncService {
 
     const fromStr = from.toISOString().split('T')[0];
     const toStr = to.toISOString().split('T')[0];
-    const url = `https://api.exotel.com/v2/accounts/${this.accountSid}/call-details?from_date=${fromStr}&to_date=${toStr}&page_size=100`;
-    const data = await this.exotelFetch(url);
+    const urls = [
+      `https://api.in.exotel.com/v2/accounts/${this.accountSid}/call-details?from_date=${fromStr}&to_date=${toStr}&page_size=100`,
+      `https://api.exotel.com/v2/accounts/${this.accountSid}/call-details?from_date=${fromStr}&to_date=${toStr}&page_size=100`,
+      `https://api.in.exotel.com/v1/Accounts/${this.accountSid}/Calls.json?PageSize=100`,
+    ];
+    let data: any = null;
+    let lastErr: Error | null = null;
+    for (const url of urls) {
+      try {
+        data = await this.exotelFetch(url);
+        break;
+      } catch (err) {
+        lastErr = err as Error;
+        this.logger.warn(`[SYNC-CALLS] ${url} failed: ${(err as Error).message}`);
+      }
+    }
+    if (!data && lastErr) throw lastErr;
     const items = data?.calls ?? data?.data ?? data?.interactions ?? data?.Calls ?? [];
     if (!Array.isArray(items)) return result;
 

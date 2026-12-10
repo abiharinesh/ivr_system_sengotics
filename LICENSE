@@ -1,6 +1,6 @@
 # PROPRIETARY SOFTWARE LICENSE AGREEMENT
 
-**Version 1.0 | Effective Date: 3 June 2026**
+**Version 1.1 | Effective Date: 3 June 2026 | Updated: 10 December 2026**
 
 ---
 
@@ -24,7 +24,7 @@ Contact: __________________________
 
 ## RECITALS
 
-**WHEREAS**, the Licensor is the owner, developer, and Original Equipment Manufacturer (OEM) of the proprietary software product known as **"Ooraatchi"** (a Web GIS Based Project Management Software, hereinafter referred to as the **"Software"**); and
+**WHEREAS**, the Licensor is the owner, developer, and Original Equipment Manufacturer (OEM) of the proprietary software product known as **"Makkal Kural"** (a Web GIS Based Project Management Software, hereinafter referred to as the **"Software"**); and
 
 **WHEREAS**, the Licensee desires to obtain a licence to use the Software for its internal administrative and governance operations; and
 
@@ -40,7 +40,7 @@ In this Agreement, unless the context otherwise requires:
 
 | Term | Meaning |
 |------|---------|
-| **"Software"** | The complete program known as Ooraatchi (Web GIS Based Project Management Software), including all source code, object code, compiled binaries, documentation, database schemas, GIS spatial data layers, configuration files, libraries, APIs, mobile applications, user interface designs, and any related material provided by the Licensor. |
+| **"Software"** | The complete program known as Makkal Kural (Web GIS Based Project Management Software), including all source code, object code, compiled binaries, documentation, database schemas, GIS spatial data layers, configuration files, libraries, APIs, mobile applications, user interface designs, and any related material provided by the Licensor. |
 | **"Copy"** | Any reproduction, whether full or partial, in any medium (including but not limited to electronic, printed, archived, cloud-hosted, or backup copies). |
 | **"Derivative Work"** | Any work that is based upon, incorporates, modifies, translates, adapts, extends, or otherwise changes any portion of the Software. |
 | **"Confidential Information"** | Any non-public technical, business, financial, or operational information disclosed by one Party to the other, whether oral, written, or electronic, including but not limited to source code, algorithms, trade secrets, customer data, and pricing information. |
@@ -60,7 +60,7 @@ Subject to the terms and conditions of this Agreement, the Licensor hereby grant
 - IoT telemetry monitoring for utility assets (overhead water tanks, flow rates, pipeline pressure);
 - End-to-end e-tendering, procurement, and work-order lifecycle management;
 - Secure vendor management with invite-only quotation access and automated PDF document generation;
-- IVR-based automated citizen helpdesk with AI-powered voice processing and ticket creation;
+- IVR and AI Voicebot automated citizen helpdesk (including multi-municipality Exotel telephony webhooks, real-time transcription, ticket creation, and automated WhatsApp/SMS notifications);
 - Field verification and AI-OCR inspection for on-ground quality assurance;
 - Multi-tier role-based administration with geo-fenced complaint resolution;
 - MIS reporting, analytics dashboards, and automated export of compliance records.

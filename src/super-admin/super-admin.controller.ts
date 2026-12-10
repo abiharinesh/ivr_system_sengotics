@@ -1364,10 +1364,24 @@ export class SuperAdminController {
 
   // ── Exotel Bot Management ─────────────────────────────────────────────
 
-  /** List all Exotel bots (synced from Exotel). */
+  /** List all Exotel bots (synced or manually registered). */
   @Get('exotel/bots')
   listExotelBots() {
     return this.superAdminService.listExotelBots();
+  }
+
+  /** Manually register or update an Exotel AI bot by Bot ID. */
+  @Post('exotel/bots')
+  createExotelBot(
+    @Body()
+    body: {
+      bot_id: string;
+      bot_name: string;
+      bot_version?: string;
+      description?: string;
+    },
+  ) {
+    return this.superAdminService.createExotelBot(body);
   }
 
   /** Trigger sync of bots from Exotel API. */
