@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 @UseGuards(JwtAuthGuard)
 @Controller('api/ivr-operations')
-export class IvrOperationsController {
+export class VoiceAgentOperationsController {
   constructor(private readonly prisma: PrismaService) {}
 
   private async resolveScopedOrgUnitId(user: any): Promise<number | null> {
