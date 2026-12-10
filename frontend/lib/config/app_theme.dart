@@ -83,11 +83,11 @@ class AppTheme {
   static Color textSecondary = const Color(0xFF475569);
   static Color textMuted = const Color(0xFF64748B);
 
-  // Dark Sidebar Palette (#0F172A)
-  static const Color sidebarBg = Color(0xFF0F172A);
-  static const Color sidebarSurface = Color(0xFF1E293B);
-  static const Color sidebarText = Color(0xFFE2E8F0);
-  static const Color sidebarMuted = Color(0xFF94A3B8);
+  // Sidebar Palette (adapts to light/dark theme)
+  static Color sidebarBg = Colors.white;
+  static Color sidebarSurface = const Color(0xFFE2E8F0);
+  static Color sidebarText = const Color(0xFF0F172A);
+  static Color sidebarMuted = const Color(0xFF64748B);
 
   /// Role-specific primary accent matching the 8 Ooratchi Kural dashboards.
   static Color roleAccent(String? role, {String? branchName}) {
@@ -437,6 +437,11 @@ class AppTheme {
     textPrimary = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
     textSecondary = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
     textMuted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
+    sidebarBg = isDark ? const Color(0xFF0F172A) : Colors.white;
+    sidebarSurface = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+    sidebarText = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A);
+    sidebarMuted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
   }
 
   static ThemeData buildTheme(AdminCustomizationSettings settings) {

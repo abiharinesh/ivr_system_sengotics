@@ -196,7 +196,7 @@ class _AppScaffoldState extends State<AppScaffold> {
 
     return Container(
       width: 248,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTheme.sidebarBg,
         border: Border(right: BorderSide(color: AppTheme.sidebarSurface)),
       ),
@@ -248,17 +248,17 @@ class _AppScaffoldState extends State<AppScaffold> {
                     children: [
                       Text(
                         softwareName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: AppTheme.sidebarText,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         user?.orgUnitName ?? tagline,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           color: AppTheme.sidebarMuted,
                           fontWeight: FontWeight.w500,
@@ -272,7 +272,7 @@ class _AppScaffoldState extends State<AppScaffold> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTheme.sidebarSurface),
+          Divider(height: 1, color: AppTheme.sidebarSurface),
           const SizedBox(height: 10),
           Expanded(
             child: ListView(
@@ -283,7 +283,7 @@ class _AppScaffoldState extends State<AppScaffold> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTheme.sidebarSurface),
+          Divider(height: 1, color: AppTheme.sidebarSurface),
           InkWell(
             onTap: () => context.go('/profile'),
             borderRadius: BorderRadius.circular(12),
@@ -312,7 +312,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                       children: [
                         Text(
                           widget.user.email,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.sidebarText,
                             fontWeight: FontWeight.w500,
@@ -321,7 +321,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                         ),
                         Text(
                           widget.user.displayRoleName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             color: AppTheme.sidebarMuted,
                           ),
@@ -331,7 +331,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.logout_rounded,
                       size: 18,
                       color: AppTheme.sidebarMuted,
@@ -575,17 +575,17 @@ class _AppScaffoldState extends State<AppScaffold> {
                     children: [
                       Text(
                         softwareName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: AppTheme.sidebarText,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         user.orgUnitName ?? widget.user.email,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           color: AppTheme.sidebarMuted,
                           fontWeight: FontWeight.w500,
@@ -599,7 +599,7 @@ class _AppScaffoldState extends State<AppScaffold> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTheme.sidebarSurface),
+          Divider(height: 1, color: AppTheme.sidebarSurface),
           const SizedBox(height: 10),
           Expanded(
             child: ListView(
@@ -610,7 +610,7 @@ class _AppScaffoldState extends State<AppScaffold> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTheme.sidebarSurface),
+          Divider(height: 1, color: AppTheme.sidebarSurface),
           InkWell(
             onTap: () {
               Navigator.of(context).pop();
@@ -641,7 +641,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                       children: [
                         Text(
                           widget.user.email,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.sidebarText,
                             fontWeight: FontWeight.w500,
@@ -650,7 +650,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                         ),
                         Text(
                           widget.user.displayRoleName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             color: AppTheme.sidebarMuted,
                           ),
@@ -660,7 +660,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.logout_rounded,
                       size: 18,
                       color: AppTheme.sidebarMuted,
@@ -774,7 +774,7 @@ class _AppScaffoldState extends State<AppScaffold> {
           Expanded(
             child: Text(
               label.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
