@@ -200,7 +200,7 @@ class _ReportGenerationScreenState extends State<ReportGenerationScreen> {
           ),
           _buildServiceCard(
             ReportService.ivrCalls,
-            'IVR Calls & AI Processing',
+            'AI Voice Agent Calls & Processing',
             Icons.call_rounded,
           ),
           _buildServiceCard(
@@ -694,11 +694,11 @@ class _ReportGenerationScreenState extends State<ReportGenerationScreen> {
       case ReportService.complaints:
         title = 'Complaints Summary & Lifecycle Report';
         description =
-            'Tracks citizen complaints raised through IVR voice call or manual entry. Analyzes categories, urgency, resolution status, response times, and geo-validation checks.';
+            'Tracks citizen complaints raised through AI Voice Agent calls or manual entry. Analyzes categories, urgency, resolution status, response times, and geo-validation checks.';
         borderAccent = AppTheme.primary;
         break;
       case ReportService.ivrCalls:
-        title = 'IVR Call Traffic & AI Processing Audit';
+        title = 'AI Voice Agent Traffic & Processing Audit';
         description =
             'Audits incoming phone calls, digits pressed, Whisper STT speech transcripts (Tamil), translations (English), and OpenAI GPT location extraction confidence logs.';
         borderAccent = AppTheme.info;
@@ -808,7 +808,7 @@ class _ReportGenerationScreenState extends State<ReportGenerationScreen> {
           break;
         case ReportService.ivrCalls:
           kpis = [
-            _buildKPITile('Total IVR Calls', '486', 'Avg 2m 14s duration'),
+            _buildKPITile('Total Voice Agent Calls', '486', 'Avg 2m 14s duration'),
             _buildKPITile('AI Auto-processed', '71.2%', 'Containment rate'),
             _buildKPITile('Avg Transcript Conf', '0.88 / 1.0', 'Whisper STT score'),
           ];
@@ -1098,7 +1098,7 @@ class _ReportGenerationScreenState extends State<ReportGenerationScreen> {
         otherPercentage = 0.03;
         break;
       case ReportService.ivrCalls:
-        barTitle = 'IVR Routing Distribution';
+        barTitle = 'AI Voice Agent Routing Distribution';
         mainLabel = 'Complaint Intake (74%)';
         mainPercentage = 0.74;
         secondaryLabel = 'Poll/Survey (16%)';
@@ -1579,7 +1579,7 @@ class _ReportGenerationScreenState extends State<ReportGenerationScreen> {
         ''';
         break;
       case ReportService.ivrCalls:
-        title = 'IVR Call Traffic & AI Processing Audit';
+        title = 'AI Voice Agent Traffic & Processing Audit';
         filterSummary += ' | Call Status: $_ivrStatus | Min Confidence: ${_minConfidence.toStringAsFixed(2)}';
         contentTable = '''
         <thead>

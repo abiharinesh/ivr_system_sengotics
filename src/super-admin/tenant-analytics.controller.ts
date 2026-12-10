@@ -1,11 +1,11 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthorizationGuard } from '../auth/guards/authorization.guard';
+import { Authorize } from '../auth/decorators/authorize.decorator';
 import { TenantAnalyticsService } from './tenant-analytics.service';
 
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('super_admin')
+@UseGuards(JwtAuthGuard, AuthorizationGuard)
+@Authorize({ platformOnly: true })
 @Controller('api/superadmin/analytics/tenants')
 export class TenantAnalyticsController {
   constructor(private readonly analytics: TenantAnalyticsService) {}

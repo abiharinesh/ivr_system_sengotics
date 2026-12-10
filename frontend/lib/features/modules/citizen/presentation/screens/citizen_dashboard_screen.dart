@@ -395,7 +395,7 @@ class _CitizenDashboardViewState extends State<_CitizenDashboardView> {
             child: _tabButton('Portal Complaints', 0),
           ),
           Expanded(
-            child: _tabButton('IVR Call History', 1),
+            child: _tabButton('AI Voice Agent History', 1),
           ),
         ],
       ),
@@ -457,12 +457,12 @@ class _CitizenDashboardViewState extends State<_CitizenDashboardView> {
               Icon(Icons.phone_locked_rounded, color: Colors.amber.shade700, size: 40),
               const SizedBox(height: 12),
               const Text(
-                'IVR History Not Synced',
+                'Voice Agent History Not Synced',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
               const SizedBox(height: 8),
               const Text(
-                'To view and track complaints filed by calling our automated IVR phone helpdesk, make sure you have linked your phone number to your profile.',
+                'To view and track complaints filed by calling our automated AI Voice Agent phone helpdesk, make sure you have linked your phone number to your profile.',
                 style: TextStyle(fontSize: 12, height: 1.4, color: Colors.black87),
                 textAlign: TextAlign.center,
               ),

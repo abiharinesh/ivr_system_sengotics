@@ -920,7 +920,7 @@ String _getTitle(String location) {
 	case '/voice-calls':
 	  return 'Voice Calls';
 	case '/ivr-logs':
-	  return 'IVR Logs';
+	  return 'AI Voice Agent Logs';
 	case '/analytics':
 	  return 'Analytics';
     case '/report-generation':
@@ -993,7 +993,7 @@ String _getTitle(String location) {
     case '/workforce':
       return 'Field workforce';
     case '/voice-ivr':
-      return 'Voice & IVR';
+      return 'AI Voice Agent';
     case '/water':
       return 'Water Supply';
     case '/insights':

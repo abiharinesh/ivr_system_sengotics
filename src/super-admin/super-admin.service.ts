@@ -631,6 +631,51 @@ export class SuperAdminService {
     });
   }
 
+  async updateUser(
+    id: number,
+    body: {
+      email?: string;
+      full_name?: string;
+      phone?: string;
+      phone_e164?: string;
+      role?: string;
+      org_unit_id?: number | null;
+      is_active?: boolean;
+    },
+  ) {
+    const existing = await this.prisma.user.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(`User #${id} not found`);
+
+    if (body.org_unit_id != null) {
+      await this.ensurePanchayatExists(body.org_unit_id);
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: {
+        ...(body.email ? { email: body.email.trim().toLowerCase() } : {}),
+        ...(body.phone !== undefined || body.phone_e164 !== undefined
+          ? { phone_e164: (body.phone_e164 ?? body.phone)?.trim() || null }
+          : {}),
+        ...(body.role ? { role: body.role.trim() } : {}),
+        ...(body.org_unit_id !== undefined ? { primary_org_unit_id: body.org_unit_id } : {}),
+        ...(body.is_active !== undefined ? { is_active: body.is_active } : {}),
+      },
+      include: {
+        primary_org_unit: { select: { id: true, name: true } },
+      },
+    });
+
+    return {
+      id: updated.id,
+      email: updated.email,
+      role: updated.role,
+      org_unit_id: updated.primary_org_unit_id,
+      org_unit_name: updated.primary_org_unit?.name ?? null,
+      is_active: updated.is_active,
+    };
+  }
+
   async deleteUser(id: number, currentUserId?: number) {
     if (currentUserId && id === currentUserId) {
       throw new ForbiddenException('Cannot delete your own account');

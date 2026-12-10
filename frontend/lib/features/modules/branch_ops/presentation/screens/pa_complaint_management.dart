@@ -83,7 +83,7 @@ class _PAComplaintManagementState extends State<PAComplaintManagement> {
             title: const Text('New Complaint'),
             content: const Text(
               'Manual complaint creation is not configured yet. '
-              'Use IVR intake flow, or add backend support for manual creation.',
+              'Use AI Voice Agent intake flow, or add backend support for manual creation.',
             ),
             actions: [
               TextButton(

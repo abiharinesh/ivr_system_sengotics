@@ -247,6 +247,23 @@ export class SuperAdminController {
     return this.superAdminService.listUsers();
   }
 
+  @Put('users/:id')
+  updateUser(
+    @Param('id', ParseIntPipe) id: number,
+    @Body()
+    body: {
+      email?: string;
+      full_name?: string;
+      phone?: string;
+      phone_e164?: string;
+      role?: string;
+      org_unit_id?: number | null;
+      is_active?: boolean;
+    },
+  ) {
+    return this.superAdminService.updateUser(id, body);
+  }
+
   @Delete('users/:id')
   deleteUser(@Req() req: any, @Param('id', ParseIntPipe) id: number) {
     return this.superAdminService.deleteUser(id, req.user?.id);

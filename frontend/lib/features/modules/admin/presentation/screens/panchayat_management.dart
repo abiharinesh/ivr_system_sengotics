@@ -672,7 +672,7 @@ class _PanchayatManagementState extends State<PanchayatManagement> {
                             TextFormField(
                               controller: ivrC,
                               decoration: InputDecoration(
-                                labelText: 'IVR Hotline Number',
+                                labelText: 'AI Voice Agent Hotline Number',
                                 prefixIcon:
                                     const Icon(Icons.phone_in_talk_rounded),
                                 border: OutlineInputBorder(
@@ -976,7 +976,7 @@ class _PanchayatManagementState extends State<PanchayatManagement> {
 
                             const _SectionLabel(
                                 icon: Icons.record_voice_over_rounded,
-                                label: 'IVR Voice Greeting'),
+                                label: 'AI Voice Agent Greeting'),
                             const SizedBox(height: 10),
                             TextFormField(
                               controller: welcomeAudioC,
@@ -1538,7 +1538,7 @@ class _BranchDetailsTab extends StatelessWidget {
           value: p.branchCode ?? '—'),
       _DetailRow(
           icon: Icons.phone_in_talk_rounded,
-          label: 'IVR Hotline',
+          label: 'AI Voice Agent Hotline',
           value: p.ivrNumber ?? '—'),
       _DetailRow(
           icon: Icons.electrical_services_rounded,
@@ -1777,7 +1777,7 @@ class _BrandingTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('IVR Greeting Audio',
+                      Text('AI Voice Agent Greeting Audio',
                           style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: Colors.amber.shade700,

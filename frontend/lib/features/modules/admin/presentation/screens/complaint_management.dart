@@ -79,7 +79,7 @@ class _ComplaintManagementState extends State<ComplaintManagement> {
             title: const Text('New Complaint'),
             content: const Text(
               'Manual complaint creation is not configured yet. '
-              'Use IVR intake flow, or create via backend API milestone.',
+              'Use AI Voice Agent intake flow, or create via backend API milestone.',
             ),
             actions: [
               TextButton(
@@ -398,10 +398,10 @@ class _ModernComplaintCardState extends State<_ModernComplaintCard> {
                     final isTwoCol = constraints.maxWidth > 500;
                     final originalText = complaint.voiceCall?.transcript ??
                         complaint.description ??
-                        'Voice complaint received via IVR.';
+                        'Voice complaint received via AI Voice Agent.';
                     final translationText = complaint.voiceCall?.transcriptEnglish ??
                         complaint.description ??
-                        'Voice complaint received via IVR.';
+                        'Voice complaint received via AI Voice Agent.';
 
                     final leftWidget = Container(
                       padding: const EdgeInsets.all(12),

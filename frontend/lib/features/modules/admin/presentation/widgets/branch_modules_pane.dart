@@ -41,7 +41,7 @@ class _BranchModulesPaneState extends State<BranchModulesPane> {
     // Core infrastructure
     (key: 'street_light_mgmt', name: 'Street Light Management', icon: Icons.lightbulb_rounded, category: 'Core Infrastructure'),
     (key: 'water_supply_mgmt', name: 'Water Supply & Pipelines', icon: Icons.water_drop_rounded, category: 'Core Infrastructure'),
-    (key: 'complaint_mgmt', name: 'IVR & Citizen Complaints', icon: Icons.report_problem_rounded, category: 'Core Infrastructure'),
+    (key: 'complaint_mgmt', name: 'AI Voice Agent & Citizen Complaints', icon: Icons.report_problem_rounded, category: 'Core Infrastructure'),
     (key: 'zone_management', name: 'GIS Zone Management', icon: Icons.map_rounded, category: 'Core Infrastructure'),
 
     // Revenue and governance
@@ -51,7 +51,7 @@ class _BranchModulesPaneState extends State<BranchModulesPane> {
     (key: 'asset_booking', name: 'Community Asset Rental', icon: Icons.domain_rounded, category: 'Revenue & Governance'),
     (key: 'ad_campaign', name: 'Hoarding & Ad Campaigns', icon: Icons.ad_units_rounded, category: 'Revenue & Governance'),
     (key: 'penalty_mgmt', name: 'Technician SLA Penalties', icon: Icons.warning_rounded, category: 'Revenue & Governance'),
-    (key: 'ivr_system', name: 'Voice Call IVR Dispatch', icon: Icons.call_rounded, category: 'Revenue & Governance'),
+    (key: 'ivr_system', name: 'AI Voice Agent Dispatch', icon: Icons.call_rounded, category: 'Revenue & Governance'),
 
     // Municipality services
     (key: 'parks_mgmt', name: 'Parks & Recreation', icon: Icons.park_rounded, category: 'Municipality Services'),

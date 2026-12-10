@@ -60,7 +60,7 @@ Subject to the terms and conditions of this Agreement, the Licensor hereby grant
 - IoT telemetry monitoring for utility assets (overhead water tanks, flow rates, pipeline pressure);
 - End-to-end e-tendering, procurement, and work-order lifecycle management;
 - Secure vendor management with invite-only quotation access and automated PDF document generation;
-- IVR and AI Voicebot automated citizen helpdesk (including multi-municipality Exotel telephony webhooks, real-time transcription, ticket creation, and automated WhatsApp/SMS notifications);
+- AI Voice Agent automated citizen helpdesk (including multi-municipality Exotel telephony webhooks, real-time transcription, ticket creation, and automated WhatsApp/SMS notifications);
 - Field verification and AI-OCR inspection for on-ground quality assurance;
 - Multi-tier role-based administration with geo-fenced complaint resolution;
 - MIS reporting, analytics dashboards, and automated export of compliance records.

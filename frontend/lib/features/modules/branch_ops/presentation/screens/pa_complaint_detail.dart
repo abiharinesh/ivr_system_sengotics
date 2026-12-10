@@ -1418,7 +1418,7 @@ class _PAComplaintDetailScreenState extends State<PAComplaintDetailScreen> {
           const SizedBox(height: 24),
           _TimelineItem(
             title: 'Call Received',
-            subtitle: 'Voice portal log registered via Exotel IVR flow.',
+            subtitle: 'Voice portal log registered via Exotel AI Voice Agent flow.',
             time: time1,
             icon: Icons.call_received_rounded,
             isCompleted: true,
