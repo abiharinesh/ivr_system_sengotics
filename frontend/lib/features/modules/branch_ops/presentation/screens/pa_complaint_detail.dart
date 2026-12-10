@@ -574,7 +574,7 @@ class _PAComplaintDetailScreenState extends State<PAComplaintDetailScreen> {
             ),
             Icon(Icons.chevron_right, size: 14, color: AppTheme.textMuted),
             Text(
-              complaint.panchayat?.name ?? 'Alandur Panchayat',
+              complaint.panchayat?.name ?? 'Local Body',
               style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
             ),
             Icon(Icons.chevron_right, size: 14, color: AppTheme.textMuted),

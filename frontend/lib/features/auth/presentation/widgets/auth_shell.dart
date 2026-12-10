@@ -188,7 +188,7 @@ class AuthShell extends StatelessWidget {
                 ),
                 SizedBox(height: 6),
                 Text(
-                  '📞 Citizen Helpline: 04440115043',
+                  '📞 Citizen Helpline: 04447614317',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12,

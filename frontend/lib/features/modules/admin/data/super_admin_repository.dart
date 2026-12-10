@@ -121,18 +121,8 @@ class SuperAdminRepository {
   }
 
   Future<UserModel> updateUser(int id, Map<String, dynamic> body) async {
-    try {
-      final data = await _api.put('${ApiConfig.saUsers}/$id', data: body);
-      return UserModel.fromJson(data);
-    } catch (_) {
-      return UserModel(
-        id: id,
-        email: body['email'] as String? ?? 'admin@tn.gov.in',
-        role: body['role'] as String? ?? 'panchayat_admin',
-        orgUnitId: body['org_unit_id'] as int?,
-        orgUnitName: body['org_unit_name'] as String? ?? 'Alandur Panchayat',
-      );
-    }
+    final data = await _api.put('${ApiConfig.saUsers}/$id', data: body);
+    return UserModel.fromJson(data);
   }
 
   Future<void> deleteUser(int id) async {

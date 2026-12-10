@@ -4,36 +4,9 @@ import 'package:makkal_kural/core/api/api_client.dart';
 class PlumberRepository {
   final ApiClient _api = ApiClient.instance;
 
-  // Static mock plumbers list for fallback
-  static final List<Map<String, dynamic>> _mockPlumbers = [
-    {
-      'id': 101,
-      'email': 'magesh.plumber@ooraatchi.in',
-      'phone_e164': '+919876543210',
-      'org_unit': {'name': 'Alandur Panchayat'},
-    },
-    {
-      'id': 102,
-      'email': 'karthik.plumber@ooraatchi.in',
-      'phone_e164': '+919876543211',
-      'org_unit': {'name': 'Alandur Panchayat'},
-    },
-    {
-      'id': 103,
-      'email': 'selvam.plumbing@ooraatchi.in',
-      'phone_e164': '+919876543212',
-      'org_unit': {'name': 'Alandur Panchayat'},
-    }
-  ];
-
   Future<List<dynamic>> listPlumbers() async {
-    try {
-      final data = await _api.get('/api/admin/plumbers');
-      return List<dynamic>.from(data as List);
-    } catch (_) {
-      // Fallback to offline mock data
-      return _mockPlumbers;
-    }
+    final data = await _api.get('/api/admin/plumbers');
+    return List<dynamic>.from(data as List);
   }
 
   Future<Map<String, dynamic>> createPlumber({
@@ -41,58 +14,23 @@ class PlumberRepository {
     required String password,
     String? phoneE164,
   }) async {
-    try {
-      final data = await _api.post('/api/admin/plumbers', data: {
-        'email': email,
-        'password': password,
-        if (phoneE164 != null && phoneE164.isNotEmpty) 'phone_e164': phoneE164,
-      });
-      return Map<String, dynamic>.from(data as Map);
-    } catch (_) {
-      // Offline fallback: simulate creation
-      final newPlumber = {
-        'id': 100 + _mockPlumbers.length + 1,
-        'email': email,
-        'phone_e164': phoneE164 ?? '',
-        'org_unit': {'name': 'Your Panchayat'},
-      };
-      _mockPlumbers.add(newPlumber);
-      return newPlumber;
-    }
+    final data = await _api.post('/api/admin/plumbers', data: {
+      'email': email,
+      'password': password,
+      if (phoneE164 != null && phoneE164.isNotEmpty) 'phone_e164': phoneE164,
+    });
+    return Map<String, dynamic>.from(data as Map);
   }
 
   Future<Map<String, dynamic>> getPlumberStats({
     required int plumberId,
     required String preset,
   }) async {
-    try {
-      final data = await _api.get(
-        '/api/admin/plumbers/$plumberId/stats',
-        queryParams: {'preset': preset},
-      );
-      return Map<String, dynamic>.from(data as Map);
-    } catch (_) {
-      // Offline fallback stats based on ID
-      if (plumberId == 101) {
-        return {
-          'assigned_in_period': 18,
-          'resolved_in_period': 15,
-          'open_assigned': 3,
-        };
-      } else if (plumberId == 102) {
-        return {
-          'assigned_in_period': 12,
-          'resolved_in_period': 12,
-          'open_assigned': 0,
-        };
-      } else {
-        return {
-          'assigned_in_period': 8,
-          'resolved_in_period': 6,
-          'open_assigned': 2,
-        };
-      }
-    }
+    final data = await _api.get(
+      '/api/admin/plumbers/$plumberId/stats',
+      queryParams: {'preset': preset},
+    );
+    return Map<String, dynamic>.from(data as Map);
   }
 
   Future<Map<String, dynamic>> startExportResolved({
